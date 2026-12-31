@@ -1,5 +1,5 @@
-import { BookOpen, Box, Layers, SlidersHorizontal } from 'lucide-react';
-import { APP_NAME } from '../config/app';
+import { Box, Layers, SlidersHorizontal, User } from 'lucide-react';
+import { useAppState } from '../context/AppStateContext';
 import type { AppTab } from '../types/user';
 
 interface BottomNavProps {
@@ -8,80 +8,51 @@ interface BottomNavProps {
   presetCount: number;
 }
 
-const ITEMS: Array<{ id: AppTab; label: string; Icon: typeof BookOpen }> = [
-  { id: 'atlas', label: 'Atlas', Icon: BookOpen },
-  { id: 'studio', label: 'Studio 3D', Icon: Box },
-  { id: 'subjects', label: 'Subjects', Icon: Layers },
-  { id: 'kit', label: 'My Kit', Icon: SlidersHorizontal },
-];
-
 export function BottomNav({ activeTab, onChange, presetCount }: BottomNavProps) {
-  return (
-    <>
-      {/* Desktop top bar */}
-      <header className="sticky top-0 z-30 hidden border-b border-[#1C1C1E] bg-black/90 backdrop-blur-md md:block">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#2C2C2E] bg-[#0A0A0C]">
-              <span className="h-3.5 w-3.5 rounded-full bg-gradient-to-r from-[#18181B] from-50% to-[#F5F5F7] to-50%" />
-            </span>
-            <span className="text-sm font-semibold tracking-[0.2em] text-[#F5F5F7]">{APP_NAME}</span>
-            <span className="font-mono-tech text-[11px] text-[#6E6E73]">V1 · OPTICAL LAB</span>
-          </div>
-          <nav className="flex items-center gap-1">
-            {ITEMS.map(({ id, label, Icon }) => {
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onChange(id)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? 'bg-[#1C1C1E] text-[#F5F5F7]'
-                      : 'text-[#A1A1A6] hover:bg-[#111114] hover:text-[#F5F5F7]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{label}</span>
-                  {id === 'kit' && presetCount > 0 ? (
-                    <span className="font-mono-tech ml-0.5 rounded bg-[#2C2C2E] px-1.5 py-0 text-[10px] text-[#F5F5F7]">
-                      {presetCount}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
+  const { t } = useAppState();
 
-      {/* Mobile / tablet bottom bar */}
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#1C1C1E] bg-black/95 backdrop-blur-md md:hidden">
-        <div className="grid h-[60px] grid-cols-4">
-          {ITEMS.map(({ id, label, Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => onChange(id)}
-                className={`relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
-                  active ? 'text-[#F5F5F7]' : 'text-[#6E6E73]'
-                }`}
-              >
-                <Icon className="h-4 w-4" strokeWidth={active ? 2.2 : 1.7} />
-                <span>{label}</span>
-                {id === 'kit' && presetCount > 0 ? (
-                  <span className="font-mono-tech absolute right-[24%] top-2 h-3.5 min-w-3.5 rounded-full bg-[#2C2C2E] px-1 text-[9px] leading-[14px] text-[#F5F5F7]">
-                    {presetCount}
+  const items: Array<{ id: AppTab; label: string; icon: typeof Layers; badge?: number }> = [
+    { id: 'atlas', label: t.nav.atlas, icon: Layers },
+    { id: 'studio', label: t.nav.studio, icon: Box },
+    { id: 'subjects', label: t.nav.subjects, icon: User },
+    { id: 'kit', label: t.nav.kit, icon: SlidersHorizontal, badge: presetCount || undefined },
+  ];
+
+  return (
+    <nav
+      aria-label="Primary"
+      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[#1C1C1E] bg-[#000000]/95 backdrop-blur-md"
+    >
+      <div className="mx-auto grid h-[60px] max-w-2xl grid-cols-4">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onChange(item.id)}
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex min-h-[44px] flex-col items-center justify-center gap-1 transition-colors ${
+                active ? 'text-[#F5F5F7]' : 'text-[#6E6E73] hover:text-[#A1A1A6]'
+              }`}
+            >
+              <span className="relative flex items-center justify-center">
+                <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 1.75 : 1.5} />
+                {item.badge ? (
+                  <span className="font-mono-tech absolute -right-2.5 -top-1 flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-[#F5F5F7] px-1 text-[9px] font-semibold leading-none text-[#000000]">
+                    {item.badge}
                   </span>
                 ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    </>
+              </span>
+              <span className="text-[11px] font-medium tracking-[-0.01em]">{item.label}</span>
+              {active ? (
+                <span className="absolute inset-x-5 top-0 h-[1px] bg-[#F5F5F7]" aria-hidden="true" />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

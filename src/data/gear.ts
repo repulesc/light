@@ -310,7 +310,7 @@ export const DEFAULT_USER_KIT: UserKit = {
     ...AK_R1_MODIFIER_IDS,
     'round-diffuser-60',
   ],
-  hasReflectorBoard: true,
+  hasReflectorBoard: false,
   lensesMm: [40, 24, 35, 50, 70],
   defaultAperture: 4,
   defaultIso: 100,

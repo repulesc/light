@@ -1,6 +1,8 @@
-import { AlertTriangle, Bookmark, Box, CheckCircle2, GitCompare, Info, X } from 'lucide-react';
-import { CATEGORY_LABELS } from '../data/setups';
+import { Bookmark, Check, Plus, X } from 'lucide-react';
+import { useAppState } from '../context/AppStateContext';
+import { getSetupText } from '../data/localize';
 import { SUBJECT_TRAIT_GUIDES } from '../data/subjects';
+import { getSubjectText } from '../data/localize';
 import type { LightingSetup } from '../types/lighting';
 import type { SceneEvaluation } from '../types/physics';
 import { GlossaryText } from './GlossaryText';
@@ -18,6 +20,33 @@ interface SetupDetailSheetProps {
   onOpenStudio: (useActiveRoom: boolean) => void;
 }
 
+function DatasheetCell({
+  label,
+  value,
+  borderTop,
+  borderLeft,
+}: {
+  label: string;
+  value: string;
+  borderTop?: boolean;
+  borderLeft?: boolean;
+}) {
+  return (
+    <div
+      className={`px-3.5 py-2.5 ${borderTop ? 'border-t border-[#1C1C1E]' : ''} ${
+        borderLeft ? 'border-l border-[#1C1C1E]' : ''
+      }`}
+    >
+      <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.06em] text-[#6E6E73]">
+        {label}
+      </div>
+      <div className="font-mono-tech mt-0.5 text-[13.5px] font-medium text-[#F5F5F7]">
+        {value}
+      </div>
+    </div>
+  );
+}
+
 export function SetupDetailSheet({
   setup,
   evaluation,
@@ -29,265 +58,268 @@ export function SetupDetailSheet({
   onToggleCompare,
   onOpenStudio,
 }: SetupDetailSheetProps) {
+  const { locale, t } = useAppState();
+  const txt = getSetupText(setup, locale);
   const compat = evaluation.compatibility;
-  const compatStyle =
-    compat.status === 'ready'
-      ? 'border-[#5CC994]/30 bg-[#5CC994]/10 text-[#5CC994]'
-      : compat.status === 'adapt'
-        ? 'border-[#E09F5A]/30 bg-[#E09F5A]/10 text-[#E09F5A]'
-        : 'border-[#E06C65]/30 bg-[#E06C65]/10 text-[#E06C65]';
 
-  const forgivenessTone =
+  const forgiveLabel =
     setup.forgiveness === 'forgiving'
-      ? 'text-[#5CC994]'
+      ? t.atlas.forgiving
       : setup.forgiveness === 'moderate'
-        ? 'text-[#E09F5A]'
-        : 'text-[#E06C65]';
+        ? t.atlas.moderate
+        : t.atlas.finicky;
+
+  const roomFitLabel =
+    compat.status === 'ready'
+      ? t.atlas.ready
+      : compat.status === 'adapt'
+        ? t.atlas.adapt
+        : t.atlas.conflict;
 
   const recTraits = setup.recommendedTraits
-    .map((id) => SUBJECT_TRAIT_GUIDES.find((t) => t.id === id)?.title)
+    .map((id) => {
+      const g = SUBJECT_TRAIT_GUIDES.find((x) => x.id === id);
+      return g ? getSubjectText(g, locale).title : null;
+    })
     .filter(Boolean);
+
   const avoidTraits = setup.avoidTraits
-    .map((id) => SUBJECT_TRAIT_GUIDES.find((t) => t.id === id)?.title)
+    .map((id) => {
+      const g = SUBJECT_TRAIT_GUIDES.find((x) => x.id === id);
+      return g ? getSubjectText(g, locale).title : null;
+    })
     .filter(Boolean);
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/80 backdrop-blur-xs sm:items-center sm:p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-[60] flex flex-col bg-[#000000]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={txt.name}
     >
-      <div
-        className="thin-scroll max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-[#2C2C2E] bg-[#0A0A0C] sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Sticky header */}
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#1C1C1E] bg-[#0A0A0C]/95 px-5 py-4 backdrop-blur-md">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#6E6E73]">
-                {CATEGORY_LABELS[setup.category].label}
-              </span>
-              <span className="text-[#2C2C2E]">•</span>
-              <span className={`font-mono-tech text-[10px] uppercase ${forgivenessTone}`}>
-                {setup.forgiveness}
-              </span>
-            </div>
-            <h2 className="mt-1 text-xl font-semibold text-[#F5F5F7]">{setup.name}</h2>
-            <p className="mt-0.5 text-xs text-[#A1A1A6]">{setup.tagline}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 rounded-lg border border-[#2C2C2E] p-1.5 text-[#A1A1A6] hover:bg-[#1C1C1E] hover:text-[#F5F5F7]"
-            aria-label="Close detail"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="space-y-5 p-5">
-          {/* Primary action row */}
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenStudio(false)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#F5F5F7] px-4 py-2.5 text-xs font-semibold text-black hover:bg-white"
-            >
-              <Box className="h-4 w-4" />
-              Open in 3D Studio
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenStudio(true)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#2C2C2E] bg-[#111114] px-3.5 py-2.5 text-xs font-medium text-[#F5F5F7] hover:bg-[#1C1C1E]"
-              title={`Load geometry inside "${activeRoomName}"`}
-            >
-              Test in My Room
-            </button>
-            <button
-              type="button"
-              onClick={onToggleCompare}
-              className={`inline-flex items-center justify-center rounded-xl border px-3 py-2.5 text-xs font-medium ${
-                inCompare
-                  ? 'border-[#F5F5F7] bg-[#F5F5F7] text-black'
-                  : 'border-[#2C2C2E] bg-[#111114] text-[#A1A1A6] hover:text-[#F5F5F7]'
-              }`}
-              aria-label="Toggle compare"
-            >
-              <GitCompare className="h-4 w-4" />
-            </button>
+      {/* Clean Emulsion sticky header */}
+      <header className="pt-safe shrink-0 border-b border-[#1C1C1E] bg-[#000000]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-[52px] max-w-2xl items-center justify-between px-4">
+          <span className="font-mono-tech text-[11px] uppercase tracking-[0.08em] text-[#6E6E73]">
+            {t.categories[setup.category]}
+          </span>
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={onToggleBookmark}
-              className={`inline-flex items-center justify-center rounded-xl border px-3 py-2.5 text-xs font-medium ${
-                bookmarked
-                  ? 'border-[#5CC994]/50 bg-[#5CC994]/15 text-[#5CC994]'
-                  : 'border-[#2C2C2E] bg-[#111114] text-[#A1A1A6] hover:text-[#F5F5F7]'
+              aria-label={t.atlas.bookmarkAria}
+              className={`flex h-10 w-10 items-center justify-center ${
+                bookmarked ? 'text-[#5CC994]' : 'text-[#A1A1A6] hover:text-[#F5F5F7]'
               }`}
-              aria-label="Toggle bookmark"
             >
-              <Bookmark className="h-4 w-4" fill={bookmarked ? 'currentColor' : 'none'} />
+              <Bookmark className="h-[18px] w-[18px]" fill={bookmarked ? 'currentColor' : 'none'} strokeWidth={1.5} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t.atlas.detailClose}
+              className="-mr-2 flex h-10 w-10 items-center justify-center text-[#A1A1A6] hover:text-[#F5F5F7]"
+            >
+              <X className="h-5 w-5" strokeWidth={1.5} />
             </button>
           </div>
+        </div>
+      </header>
 
-          {/* Compatibility & 1-stand workaround */}
-          <div className={`rounded-xl border p-3.5 ${compatStyle}`}>
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              {compat.status === 'ready' ? (
-                <CheckCircle2 className="h-4 w-4" />
-              ) : compat.status === 'adapt' ? (
-                <Info className="h-4 w-4" />
-              ) : (
-                <AlertTriangle className="h-4 w-4" />
-              )}
-              <span>
-                {compat.badge} · Tested in "{activeRoomName}"
+      <div className="flex-1 overflow-y-auto pb-[calc(3rem+env(safe-area-inset-bottom,0px))]">
+        <div className="mx-auto max-w-2xl divide-y divide-[#1C1C1E]">
+          {/* Layer 1: Overview */}
+          <section className="px-4 py-5">
+            <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.025em] text-[#F5F5F7]">
+              {txt.name}
+            </h2>
+
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <span className="font-mono-tech rounded-[4px] border border-[#2C2C2E] bg-[#141416] px-2 py-[3px] text-[12px] leading-none text-[#F5F5F7]">
+                {t.atlas.lightCount(setup.lightCount)}
+              </span>
+              <span className="font-mono-tech text-[12px] text-[#A1A1A6]">{forgiveLabel}</span>
+              <span className="text-[#2C2C2E]">·</span>
+              <span
+                className="font-mono-tech text-[12px]"
+                style={{
+                  color:
+                    compat.status === 'ready'
+                      ? '#5CC994'
+                      : compat.status === 'conflict'
+                        ? '#E06C65'
+                        : '#E09F5A',
+                }}
+              >
+                {roomFitLabel}
               </span>
             </div>
-            <ul className="mt-2 space-y-1 text-xs leading-relaxed opacity-90">
-              {compat.reasons.map((r, i) => (
-                <li key={i}>• {r}</li>
-              ))}
-            </ul>
-            {compat.workarounds.length > 0 ? (
-              <div className="mt-2 border-t border-current/20 pt-2 text-xs">
-                <span className="font-mono-tech text-[10px] uppercase tracking-wider opacity-80">
-                  Workaround
-                </span>
-                <p className="mt-0.5 opacity-95">{compat.workarounds[0]}</p>
-              </div>
-            ) : null}
-            <p className="mt-2 text-[11px] text-[#A1A1A6]">
-              <span className="text-[#F5F5F7]">Stand note: </span>
-              {setup.standWorkaroundNote}
+
+            <p className="mt-3.5 text-[14.5px] leading-[1.52] text-[#D1D1D6]">
+              <GlossaryText text={txt.tagline} />
             </p>
-          </div>
 
-          {/* Metrics grid */}
-          <div className="rounded-xl border border-[#1C1C1E] bg-[#111114] p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#6E6E73]">
-                Optical Profile (1–10)
-              </span>
-              <span className="font-mono-tech text-[11px] text-[#A1A1A6]">
-                Ratio {evaluation.radiosity.keyFillRatioLabel} · BG −{Math.max(0, evaluation.backgroundFalloffEv).toFixed(1)} EV
-              </span>
+            {/* Emulsion 2-button primary action row */}
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => onOpenStudio(false)}
+                className="flex h-[44px] items-center justify-center rounded-[8px] bg-[#F5F5F7] text-[13.5px] font-semibold text-[#000000] hover:bg-white"
+              >
+                {t.atlas.openStudio}
+              </button>
+              <button
+                type="button"
+                onClick={onToggleCompare}
+                className={`flex h-[44px] items-center justify-center gap-1.5 rounded-[8px] border text-[13.5px] font-medium transition-colors ${
+                  inCompare
+                    ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
+                    : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#F5F5F7] hover:border-[#6E6E73]'
+                }`}
+              >
+                {inCompare ? (
+                  <>
+                    <Check className="h-4 w-4" strokeWidth={2} />
+                    <span>{t.atlas.compared}</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" strokeWidth={1.5} />
+                    <span>{t.atlas.compare}</span>
+                  </>
+                )}
+              </button>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <SegmentBar label="Contrast" value={setup.metrics.contrast} />
-              <SegmentBar label="Softness" value={setup.metrics.softness} />
-              <SegmentBar label="BG Separation" value={setup.metrics.bgSeparation} />
-              <SegmentBar label="Spill Immunity" value={setup.metrics.spillImmunity} />
-              <SegmentBar label="Setup Speed" value={setup.metrics.setupSpeed} />
+          </section>
+
+          {/* Layer 2: Datasheet Grid & Stand Note */}
+          <section className="px-4 py-5">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono-tech text-[11px] uppercase tracking-[0.08em] text-[#6E6E73]">
+                {t.atlas.metricsTitle}
+              </span>
+              <button
+                type="button"
+                onClick={() => onOpenStudio(true)}
+                className="text-[12px] text-[#A1A1A6] underline decoration-[#2C2C2E] underline-offset-4 hover:text-[#F5F5F7]"
+              >
+                {t.atlas.testMyRoom}: {activeRoomName}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 overflow-hidden rounded-[8px] border border-[#1C1C1E] bg-[#08080A]">
+              <DatasheetCell label={t.atlas.ratio} value={evaluation.radiosity.keyFillRatioLabel} />
+              <DatasheetCell
+                label={t.atlas.softness}
+                value={`${(evaluation.primaryKey?.apparentAngleDeg ?? evaluation.window?.apparentAngleDeg ?? 0).toFixed(0)}°`}
+                borderLeft
+              />
+              <DatasheetCell
+                label={t.atlas.bgFalloff}
+                value={`${evaluation.backgroundFalloffEv >= 0 ? '−' : '+'}${Math.abs(evaluation.backgroundFalloffEv).toFixed(1)} EV`}
+                borderTop
+              />
+              <DatasheetCell label={t.atlas.roomFit} value={roomFitLabel} borderTop borderLeft />
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              <SegmentBar label={t.atlas.ratio} value={setup.metrics.contrast} />
+              <SegmentBar label={t.atlas.softness} value={setup.metrics.softness} />
+              <SegmentBar label={t.atlas.bgSeparation} value={setup.metrics.bgSeparation} />
+              <SegmentBar label={t.atlas.spillImmunity} value={setup.metrics.spillImmunity} />
+              <SegmentBar label={t.atlas.setupSpeed} value={setup.metrics.setupSpeed} />
               <SegmentBar
-                label="Forgiveness"
+                label={t.atlas.forgiveness}
                 value={setup.metrics.forgiveness}
                 tone={setup.metrics.forgiveness >= 7 ? 'pro' : setup.metrics.forgiveness >= 5 ? 'caution' : 'warn'}
               />
             </div>
-          </div>
 
-          {/* 5-part academic breakdown */}
-          <div className="space-y-4">
-            <section className="rounded-xl border border-[#1C1C1E] bg-[#111114] p-4">
-              <h3 className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#6E6E73]">
-                1 · What It Is
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#E5E5EA]">
-                <GlossaryText text={setup.breakdown.whatItIs} />
-              </p>
-            </section>
+            <p className="mt-4 text-[13.5px] leading-[1.48] text-[#A1A1A6]">
+              <span className="font-medium text-[#F5F5F7]">{t.atlas.standNote}: </span>
+              {txt.standWorkaroundNote}
+            </p>
+          </section>
 
-            <section className="rounded-xl border border-[#1C1C1E] bg-[#111114] p-4">
-              <h3 className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#5CC994]">
-                2 · Target Result
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#E5E5EA]">
-                <GlossaryText text={setup.breakdown.targetResult} />
-              </p>
-            </section>
+          {/* Layer 3: Hairline-divided 5-part prose breakdown (zero nested boxes!) */}
+          <section className="px-4 py-5">
+            <h3 className="font-mono-tech mb-2 text-[11px] uppercase tracking-[0.08em] text-[#6E6E73]">
+              {t.atlas.partWhat}
+            </h3>
+            <p className="text-[14.5px] leading-[1.58] text-[#E5E5EA]">
+              <GlossaryText text={txt.breakdown.whatItIs} />
+            </p>
+          </section>
 
-            <section className="rounded-xl border border-[#E09F5A]/25 bg-[#111114] p-4">
-              <h3 className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#E09F5A]">
-                3 · Mistakes & Visual Tells
-              </h3>
-              <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[#D1D1D6]">
-                {setup.breakdown.mistakesAndTells.map((m, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="mt-1 text-[#E09F5A]">•</span>
-                    <span>
-                      <GlossaryText text={m} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 rounded-lg bg-[#E06C65]/10 px-3 py-2 text-xs text-[#E06C65]">
-                <strong>Fastest way to ruin it: </strong>
-                {setup.fastestWayToRuin}
-              </p>
-            </section>
+          <section className="px-4 py-5">
+            <h3 className="font-mono-tech mb-2 text-[11px] uppercase tracking-[0.08em] text-[#5CC994]">
+              {t.atlas.partTarget}
+            </h3>
+            <p className="text-[14.5px] leading-[1.58] text-[#E5E5EA]">
+              <GlossaryText text={txt.breakdown.targetResult} />
+            </p>
+          </section>
 
-            <section className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-[#1C1C1E] bg-[#111114] p-4">
-                <h3 className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#6E6E73]">
-                  4a · Objective Physics
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#D1D1D6]">
-                  <GlossaryText text={setup.breakdown.objectivePhysics} />
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#1C1C1E] bg-[#111114] p-4">
-                <h3 className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#6E6E73]">
-                  4b · Subjective Craft
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#D1D1D6]">
-                  <GlossaryText text={setup.breakdown.subjectiveCraft} />
-                </p>
-              </div>
-            </section>
-
-            <section className="rounded-xl border border-[#1C1C1E] bg-[#111114] p-4">
-              <h3 className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F5F5F7]">
-                5 · When Breaking The Rule Works
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#A1A1A6]">
-                <GlossaryText text={setup.breakdown.whenBreakingWorks} />
-              </p>
-            </section>
-          </div>
-
-          {/* Subject traits quick tags */}
-          {recTraits.length > 0 || avoidTraits.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {recTraits.length > 0 ? (
-                <div className="rounded-xl border border-[#1C1C1E] bg-[#0F1210] p-3.5">
-                  <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#5CC994]">
-                    Shines on
+          <section className="px-4 py-5">
+            <h3 className="font-mono-tech mb-2 text-[11px] uppercase tracking-[0.08em] text-[#E09F5A]">
+              {t.atlas.partMistakes}
+            </h3>
+            <ul className="space-y-2 text-[14.5px] leading-[1.55] text-[#D1D1D6]">
+              {txt.breakdown.mistakesAndTells.map((m, i) => (
+                <li key={i} className="flex gap-2.5">
+                  <span className="text-[#E09F5A]">—</span>
+                  <span>
+                    <GlossaryText text={m} />
                   </span>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {recTraits.map((t) => (
-                      <span key={t} className="rounded-md bg-[#5CC994]/12 px-2 py-0.5 text-[11px] text-[#5CC994]">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3.5 border-l-2 border-[#E06C65] pl-3 text-[13.5px] leading-[1.5] text-[#E06C65]">
+              <span className="font-medium">{t.atlas.fastestRuin}: </span>
+              {txt.fastestWayToRuin}
+            </p>
+          </section>
+
+          <section className="px-4 py-5">
+            <h3 className="font-mono-tech mb-2 text-[11px] uppercase tracking-[0.08em] text-[#6E6E73]">
+              {t.atlas.partObjective}
+            </h3>
+            <p className="text-[14.5px] leading-[1.58] text-[#D1D1D6]">
+              <GlossaryText text={txt.breakdown.objectivePhysics} />
+            </p>
+
+            <h3 className="font-mono-tech mb-2 mt-5 text-[11px] uppercase tracking-[0.08em] text-[#6E6E73]">
+              {t.atlas.partSubjective}
+            </h3>
+            <p className="text-[14.5px] leading-[1.58] text-[#D1D1D6]">
+              <GlossaryText text={txt.breakdown.subjectiveCraft} />
+            </p>
+          </section>
+
+          <section className="px-4 py-5">
+            <h3 className="font-mono-tech mb-2 text-[11px] uppercase tracking-[0.08em] text-[#F5F5F7]">
+              {t.atlas.partBreaking}
+            </h3>
+            <p className="text-[14.5px] leading-[1.58] text-[#A1A1A6]">
+              <GlossaryText text={txt.breakdown.whenBreakingWorks} />
+            </p>
+          </section>
+
+          {recTraits.length > 0 || avoidTraits.length > 0 ? (
+            <section className="space-y-2.5 px-4 py-5 text-[13.5px]">
+              {recTraits.length > 0 ? (
+                <p>
+                  <span className="font-medium text-[#5CC994]">{t.atlas.shinesOn}: </span>
+                  <span className="text-[#D1D1D6]">{recTraits.join(', ')}</span>
+                </p>
               ) : null}
               {avoidTraits.length > 0 ? (
-                <div className="rounded-xl border border-[#1C1C1E] bg-[#141010] p-3.5">
-                  <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#E06C65]">
-                    Watch out on
-                  </span>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {avoidTraits.map((t) => (
-                      <span key={t} className="rounded-md bg-[#E06C65]/12 px-2 py-0.5 text-[11px] text-[#E06C65]">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <p>
+                  <span className="font-medium text-[#E06C65]">{t.atlas.watchOut}: </span>
+                  <span className="text-[#A1A1A6]">{avoidTraits.join(', ')}</span>
+                </p>
               ) : null}
-            </div>
+            </section>
           ) : null}
         </div>
       </div>

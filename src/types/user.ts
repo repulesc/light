@@ -29,9 +29,11 @@ export interface CustomPreset {
   scene: SceneConfig;
 }
 
+export type Locale = 'en' | 'hu';
 export type AppTab = 'atlas' | 'studio' | 'subjects' | 'kit';
 
 export interface AppState {
+  locale: Locale;
   kit: UserKit;
   rooms: RoomConfig[];
   activeRoomId: string;

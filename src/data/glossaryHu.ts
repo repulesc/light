@@ -1,0 +1,261 @@
+export interface GlossaryEntryHu {
+  term: string;
+  aliases?: string[];
+  short: string;
+  detail: string;
+}
+
+export const GLOSSARY_HU: Record<string, GlossaryEntryHu> = {
+  'inverse-square-law': {
+    term: 'fényesés (inverz négyzetes törvény)',
+    aliases: ['fényesés', 'inverz négyzetes'],
+    short: 'Dupla távolságon a fényerő a negyedére esik (−2 EV).',
+    detail: 'A lakásban ez a legfontosabb szabály: ha a diffúzort 0,7 m-ről 1,4 m-re húzod, az arcra jutó fény 2 FÉ-t esik, így 4× erősebb vaku kell — ami sokkal világosabbra festi a háttérfalat is. Közel hozott fény gyorsan elhalványítja a rendetlen hátteret.',
+  },
+  'angular-size': {
+    term: 'látszólagos szögátmérő',
+    aliases: ['szögátmérő', 'látszólagos méret'],
+    short: 'Mekkorának látszik a fényforrás a modell szeméből — ez szabja meg a lágyságot.',
+    detail: 'Nem a márkanév lágyítja a fényt, hanem az α = 2·atan(D / 2d) arány. Egy 60 cm-es diffúzor 0,7 m-ről lágyabb (46°), mint egy 120 cm-es octabox 3 m-ről (22°).',
+  },
+  penumbra: {
+    term: 'félárnyék (penumbra)',
+    aliases: ['félárnyék', 'árnyékátmenet'],
+    short: 'Átmeneti zóna a teljes fény és a teljes árnyék között.',
+    detail: 'Kis fényforrásnál keskeny és éles (kemény fény), nagy közeli forrásnál széles és bársonyos (lágy fény).',
+  },
+  'key-fill-ratio': {
+    term: 'fényarány (Key:Fill)',
+    aliases: ['fényarány', 'kontrasztarány'],
+    short: 'A megvilágított és az árnyékos orca fényerejének aránya.',
+    detail: '2:1 (+1 EV) lágy, szerkesztőségi. 4:1 (+2 EV) klasszikus plasztikus portré. 8:1 (+3 EV) drámai, sötét hangulat. A fehér lakásfalak észrevétlenül 2:1 felé lapítják a kontrasztot.',
+  },
+  albedo: {
+    term: 'fényvisszaverés (albedó)',
+    aliases: ['albedó', 'reflexió'],
+    short: 'A fal vagy plafon által visszavert fény hányada.',
+    detail: 'Matt fehér fal ~0,78, bézs ~0,50, sötét stúdiófal ~0,15. Ha az albedó feleződik, a visszavert vaku 1 teljes fényértéket veszít.',
+  },
+  'negative-fill': {
+    term: 'negatív derítés',
+    aliases: ['fekete zászló', 'fényelnyelés'],
+    short: 'Fekete matt felület az árnyékos oldalon a falfény elnyelésére.',
+    detail: 'Világos szobában nem újabb vaku kell a kontraszthoz, hanem a visszaverődés csökkentése (vagy AK-R15 méhsejtrács használata).',
+  },
+  feathering: {
+    term: 'elforgatás (feathering)',
+    aliases: ['elforgatás', 'feathering'],
+    short: 'A diffúzor vagy ablak középpontja a modell elé mutat, így csak a lágy széle éri az arcot.',
+    detail: 'Lágyabb bőrátmenetet ad és sokkal kevesebb szórt fényt dob a hátsó falra.',
+  },
+  'family-of-angles': {
+    term: 'szögek családja (csillanási zóna)',
+    aliases: ['csillanás', 'tükröződési szög'],
+    short: 'Az a térrész, ahonnan a fényforrás pontosan a lencsébe csillan a szemüveglencséről (θi = θr).',
+    detail: 'Emeld a vakut +15–20°-kal vagy vidd kijjebb oldalra, amíg kikerül a tükröződési kúpból.',
+  },
+  catchlight: {
+    term: 'szemcsillogás (catchlight)',
+    aliases: ['szemcsillogás', 'fényfolt a szemben'],
+    short: 'A fényforrás tükörképe a nedves szaruhártyán.',
+    detail: 'Életet ad a tekintetnek, és pontosan elárulja a fény méretét és pozícióját (10–11 vagy 1–2 óránál a legtermészetesebb).',
+  },
+  'short-lighting': {
+    term: 'rövid világítás',
+    aliases: ['rövid fény'],
+    short: 'A kamerától elfordított, keskenyebbnek látszó arcfél kap fényt.',
+    detail: 'Karcsúsítja a kerekebb arcokat és azonnal mélyebb 3D hatást ad.',
+  },
+  'broad-lighting': {
+    term: 'széles világítás',
+    aliases: ['széles fény'],
+    short: 'A kamera felé néző, szélesebb arcfél kap fényt.',
+    detail: 'Szélesíti, kinyitja a keskeny arcokat és világosabb hatást kelt.',
+  },
+  'rembrandt-triangle': {
+    term: 'Rembrandt-háromszög',
+    aliases: ['Rembrandt'],
+    short: 'Fordított fényháromszög az árnyékos orca alatt, ahol az orrárnyék összeér az arcárnyékkal.',
+    detail: 'Klasszikusan nem szélesebb a szemnél és nem hosszabb az orrnál (~48–60° oldal, 35–42° magas).',
+  },
+  'loop-shadow': {
+    term: 'hurokfény (loop)',
+    aliases: ['hurokfény', 'loop'],
+    short: 'Kis íves orrárnyék ferdén lefelé az orcán, ami nem ér össze az arcárnyékkal.',
+    detail: 'A legsokoldalúbb portréfény (~30–40° oldal, 25–35° magas): szinte minden archoz jól áll.',
+  },
+  'butterfly-shadow': {
+    term: 'pillangófény (Paramount)',
+    aliases: ['pillangófény', 'Paramount'],
+    short: 'Szimmetrikus kis árnyék közvetlenül az orr alatt.',
+    detail: 'Lencsetengely fölé helyezett főfényből jön (+28–38°). Szépíti a szimmetrikus arcot és kiemeli a járomcsontot.',
+  },
+  clamshell: {
+    term: 'clamshell világítás',
+    aliases: ['clamshell'],
+    short: 'Magas elülső főfény + alulról finom derítés a szem alatti árnyékok eltüntetésére.',
+    detail: 'A te felszereléseddel derítőlap nélkül is megy: V1 Mid felül, iT32 alul −1,5 EV-n.',
+  },
+  'axial-light': {
+    term: 'tengelyirányú (lapos) fény',
+    aliases: ['lapos fény', 'szembefény'],
+    short: 'A lencséhez nagyon közeli fény (0–10°).',
+    detail: 'Eltünteti a karikákat és pórusokat, mert a mikro-árnyékokat a bőr mögé tolja. Letisztult háttérrel modern szerkesztőségi hatású.',
+  },
+  'grazing-light': {
+    term: 'súrlófény',
+    aliases: ['oldalfény'],
+    short: 'Nagyon lapos szögben (70–110°) érkező fény.',
+    detail: 'Kiemeli a bőr minden apró textúráját, ráncát és szőrszálát.',
+  },
+  'bounce-patch': {
+    term: 'virtuális visszaverési folt',
+    aliases: ['visszaverési folt'],
+    short: 'A falon vagy plafonon megvilágított terület, ami tényleges fényforrásként működik.',
+    detail: 'Közelről kis, kemény folt; távolabbról vagy 24 mm zoommal nagy, lágy folt lesz belőle.',
+  },
+  'zoom-head': {
+    term: 'vaku zoom fej',
+    aliases: ['zoom fej'],
+    short: 'A V1 Mid 24–105 mm között szűkíti vagy szélesíti a fénysugarat.',
+    detail: '24 mm: nagy, lágy falfolt. 105 mm: kisebb, koncentráltabb folt kevesebb szóródással.',
+  },
+  grid: {
+    term: 'méhsejtrács (AK-R15)',
+    aliases: ['méhsejtrács', 'AK-R15'],
+    short: '30°-os fekete rács, ami drasztikusan csökkenti a falakra szóródó fényt.',
+    detail: 'Nem lágyítja a fényt, hanem megtartja a kontrasztot színes/zsúfolt szobákban (~1 EV fényveszteséggel).',
+  },
+  'barn-doors': {
+    term: 'terelőlapok (AK-R14)',
+    aliases: ['terelőlap', 'AK-R14'],
+    short: 'Négy állítható fekete lap, amivel leárnyékolható a fal vagy a lencse.',
+    detail: 'Kisebb fényveszteségű (~0,25 EV), mint a méhsejtrács.',
+  },
+  snoot: {
+    term: 'szűkítő cső (snoot)',
+    aliases: ['szűkítő', 'snoot'],
+    short: 'Szűk reflektorfény hajra, vállra vagy háttérpontra.',
+    detail: 'Minimális falfény (~1,2 EV veszteség).',
+  },
+  'color-cast': {
+    term: 'színelhajlás (falfény)',
+    aliases: ['színelhajlás', 'színkeveredés'],
+    short: 'Színes falról visszavert narancs/zöld árnyalat az árnyékos bőrön.',
+    detail: 'Egy fehéregyensúly-csúszkával nem javítható tisztán. Optikai megoldás: vaku közelebb vagy AK-R15 rács.',
+  },
+  'specular-highlight': {
+    term: 'tükröződő csúcsfény (spekuláris)',
+    aliases: ['spekuláris', 'bőrcsillanás'],
+    short: 'Tükörszerű fényvisszaverődés homlokon, orron, szemen, szemüvegen.',
+    detail: 'A fényforrás színét és méretét mutatja; sötétebb bőrön ez adja a fő 3D szobrászkodást.',
+  },
+  'diffuse-reflection': {
+    term: 'diffúz visszaverés',
+    aliases: ['diffúz'],
+    short: 'Minden irányba egyenletesen szóródó matt fény.',
+    detail: 'Ez hordozza a bőr és a festett fal valódi színét.',
+  },
+  'cto-ctb': {
+    term: 'CTO / CTB színszűrők',
+    aliases: ['CTO', 'CTB', 'színszűrő'],
+    short: 'CTO: melegítés (3200 K lámpákhoz). CTB: hűtés (árnyék/kék élfény).',
+    detail: 'Erős kreatív szűrők (piros, teal) 1,4–1,8 EV fényerőt elnyelnek.',
+  },
+  hss: {
+    term: 'HSS (gyors szinkron)',
+    aliases: ['HSS'],
+    short: 'Gyors pulzáló vaku mód akár 1/8000 s záridőig.',
+    detail: 'Mind a V1 Mid, mind az iT32 támogatja; ~1–2 EV hatótávot veszít.',
+  },
+  'sync-speed': {
+    term: 'szinkronidő',
+    aliases: ['x-sync'],
+    short: 'Leggyorsabb záridő teljes érzékelős vakuzáshoz (1/160–1/250 s).',
+    detail: 'Beltéren maradj alatta, hogy megmaradjon a vakuk 100%-os ereje.',
+  },
+  'shutter-drag': {
+    term: 'hosszú záridős vaku (shutter drag)',
+    aliases: ['shutter drag'],
+    short: 'Lassabb záridővel a környezeti fényt és mozgást kevered a vaku által kimerevített alannyal.',
+    detail: 'A vaku 1/600–1/30 000 s alatt fagyasztja meg a mozgást, a záridő csak a hátteret szabályozza.',
+  },
+  'ambient-flash-balance': {
+    term: 'két-expozíciós egyensúly',
+    aliases: ['környezeti fény'],
+    short: 'Vaku = Rekesz + ISO + távolság + Ws. Szobafény/ablak = Rekesz + ISO + Záridő.',
+    detail: 'A záridő a szobafény fényerőszabályzója.',
+  },
+  'guide-number': {
+    term: 'kulcsszám (GN)',
+    aliases: ['GN', 'kulcsszám'],
+    short: 'GN = blende × távolság (ISO 100-on).',
+    detail: 'Az iT32 GN 18 m → f/4-en max ~4,5 m csupaszon. A V1 Mid ~GN 32 m (50 mm).',
+  },
+  'watt-seconds': {
+    term: 'watt-szekundum (Ws)',
+    aliases: ['Ws'],
+    short: 'A vakuban tárolt villanási energia durva mércéje.',
+    detail: 'A Godox V1 Mid ~55 Ws — bőven elég közvetlen diffúzorral f/4-en, magas plafonra már szűkös lehet.',
+  },
+  ev: {
+    term: 'EV (fényérték / blendefokozat)',
+    aliases: ['EV', 'FÉ'],
+    short: '+1 EV dupla fényerő, −1 EV fele.',
+    detail: 'Minden fényformáló, szűrő és visszaverés vesztesége egyszerűen összeadható EV-ben.',
+  },
+  'rim-light': {
+    term: 'élfény / hajfény',
+    aliases: ['élfény', 'hajfény'],
+    short: 'Hátulról érkező vékony fénycsík, ami leválasztja a hajat és vállat a háttérről.',
+    detail: 'A pici 170 g-os iT32 tökéletes ehhez akár egy polcon vagy széken is.',
+  },
+  'background-separation': {
+    term: 'háttér-elválasztás',
+    aliases: ['elválasztás'],
+    short: 'Tónus- vagy színkontraszt, ami kiemeli a modellt a fal elől.',
+    detail: 'Elérhető fényeséssel, élfénnyel vagy színszűrős háttérrel.',
+  },
+  'raccoon-eyes': {
+    term: 'mosómedve-szemek',
+    aliases: ['szemgödör árnyék'],
+    short: 'Mély, sötét szemüreg 55° fölötti meredek fenti fénytől.',
+    detail: 'Magas plafonról visszavert vakunál ez a leggyakoribb hiba — oldalfalra fordítva azonnal eltűnik.',
+  },
+  'perspective-distortion': {
+    term: 'perspektivikus torzítás',
+    aliases: ['torzítás'],
+    short: 'Túl közelről fotózva az orr megnő, a fül hátraszorul.',
+    detail: 'A távolság okozza, nem maga a lencse. 1,5–2 m-ről természetesek az arányok.',
+  },
+  'asaro-head': {
+    term: 'szoborportré / büszt',
+    aliases: ['büszt'],
+    short: 'Semleges felületű emberi fejmodell fényirány és árnyékvizsgálathoz.',
+    detail: 'Zavaró bőrtextúra nélkül mutatja meg pontosan a fény és árnyék találkozását.',
+  },
+  kelvin: {
+    term: 'kelvin (K)',
+    aliases: ['színhőmérséklet'],
+    short: '3000 K meleg lámpa, 5600 K vaku/napfény, 7000 K hűvös árnyék.',
+    detail: 'Különböző színhőmérsékletek keveredése foltos bőrszínt okoz.',
+  },
+  'clutter-tier': {
+    term: 'falfelület tagoltsága',
+    aliases: ['zsúfolt fal'],
+    short: 'Képek, polcok, függönyök, amik megtörik és elnyelik a visszavert fényt.',
+    detail: 'Még egy világos fal is ~0,7 EV-t veszít, ha tele van képekkel.',
+  },
+  headroom: {
+    term: 'teljesítmény-tartalék',
+    aliases: ['újratöltési idő'],
+    short: 'Hány fényértékkel 1/1 alatt dolgozik a vaku.',
+    detail: '1/4–1/16 között villámgyors újratöltés; 1/1-en ~1,7 s és jobban melegszik.',
+  },
+  'beam-spread': {
+    term: 'fényszórás (spill)',
+    aliases: ['fényszórás', 'szórt fény'],
+    short: 'Mennyire szórja szét a fényformáló az energiát a környező falakra.',
+    detail: 'Búra/ernyő: 90–98%. Diffúzor: ~72%. AK-R15 méhsejtrács: csak ~18%!',
+  },
+};

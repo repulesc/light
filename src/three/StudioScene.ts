@@ -48,7 +48,7 @@ export class StudioScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 0.94;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.setScissorTest(false);
@@ -66,8 +66,8 @@ export class StudioScene {
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
 
-    this.orbitCamera = new THREE.PerspectiveCamera(42, w / h, 0.08, 30);
-    this.orbitCamera.position.set(-1.55, 1.92, 3.25);
+    this.orbitCamera = new THREE.PerspectiveCamera(40, w / h, 0.08, 30);
+    this.orbitCamera.position.set(1.65, 1.7, 2.55);
 
     this.povCamera = new THREE.PerspectiveCamera(32, 1.33, 0.08, 20);
 
@@ -83,7 +83,7 @@ export class StudioScene {
     this.roomGroup = new THREE.Group();
     this.scene.add(this.roomGroup);
 
-    this.head = createPortraitBust();
+    this.head = createPortraitBust(() => this.scheduleRender());
     this.scene.add(this.head.root);
 
     this.rig = createLightingRig(isMobile);
@@ -189,12 +189,11 @@ export class StudioScene {
 
     // Position bust at exact eye-line height
     this.head.root.position.set(0, evalRes.eyeHeightM, 0);
-    this.head.setMode(sceneCfg.headModel);
     this.head.setGlassesVisible(sceneCfg.glasses);
 
     // Update Camera POV to match focal length (40 mm, 24–70 mm)
     this.povCamera.position.set(evalRes.cameraPos.x, evalRes.cameraPos.y, evalRes.cameraPos.z);
-    this.povCamera.lookAt(0, evalRes.eyeHeightM - 0.02, 0);
+    this.povCamera.lookAt(0, evalRes.eyeHeightM - 0.03, 0);
 
     // Gently re-target orbit if posture changed dramatically
     if (Math.abs(this.controls.target.y - evalRes.eyeHeightM) > 0.25) {
@@ -210,15 +209,23 @@ export class StudioScene {
 
   public resetOrbit() {
     const eyeY = this.lastEval?.eyeHeightM ?? 1.15;
-    this.orbitCamera.position.set(-1.55, eyeY + 0.78, 3.25);
+    this.orbitCamera.position.set(1.65, eyeY + 0.55, 2.55);
     this.controls.target.set(0, eyeY - 0.04, 0);
+    this.controls.update();
+    this.scheduleRender();
+  }
+
+  public setSideProfileView() {
+    const eyeY = this.lastEval?.eyeHeightM ?? 1.15;
+    this.orbitCamera.position.set(0.68, eyeY + 0.01, 0.08);
+    this.controls.target.set(0, eyeY - 0.02, 0.02);
     this.controls.update();
     this.scheduleRender();
   }
 
   public setTopView() {
     const eyeY = this.lastEval?.eyeHeightM ?? 1.15;
-    this.orbitCamera.position.set(0.01, eyeY + 4.4, 0.25);
+    this.orbitCamera.position.set(0.01, eyeY + 4.2, 0.25);
     this.controls.target.set(0, eyeY, 0);
     this.controls.update();
     this.scheduleRender();
@@ -252,14 +259,20 @@ export class StudioScene {
     this.renderer.setViewport(0, 0, w, h);
 
     if (this.activeMode === 'camera') {
-      // Full-frame Camera POV (hide studio floor rings/tripod/rays for clean portrait check)
+      // Full-frame Camera POV (hide studio stands, modifiers, floor rings, tripod, rays)
       const prevOv = this.overlays.group.visible;
       this.overlays.group.visible = false;
+      if (this.lastSceneCfg && this.lastEval) {
+        this.rig.update(this.lastSceneCfg, this.lastEval, false);
+      }
       this.povCamera.aspect = w / h;
       this.povCamera.fov = focalLengthToVerticalFovDeg(focalMm, w / h);
       this.povCamera.updateProjectionMatrix();
       this.renderer.render(this.scene, this.povCamera);
       this.overlays.group.visible = prevOv;
+      if (this.lastSceneCfg && this.lastEval) {
+        this.rig.update(this.lastSceneCfg, this.lastEval, this.showOverlays);
+      }
       return;
     }
 

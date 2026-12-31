@@ -1,0 +1,828 @@
+import type { BounceTarget, GelId, ModifierId, ReflectorPlacement, ReflectorType, SetupCategory, WallClutter } from '../types/lighting';
+import type { Locale } from '../types/user';
+
+export interface Translations {
+  nav: {
+    atlas: string;
+    studio: string;
+    subjects: string;
+    kit: string;
+  };
+  atlas: {
+    searchPlaceholder: string;
+    clearSearch: string;
+    resultsCount: (n: number) => string;
+    all: string;
+    myGear: string;
+    saved: string;
+    noResults: string;
+    resetFilters: string;
+    openStudio: string;
+    testMyRoom: string;
+    compare: string;
+    compared: string;
+    compareBtn: (n: number) => string;
+    clear: string;
+    compareTitle: string;
+    compareSubtitle: (n: number) => string;
+    keyDifferences: string;
+    detailClose: string;
+    bookmarkAria: string;
+    standNote: string;
+    workaround: string;
+    metricsTitle: string;
+    ratio: string;
+    softness: string;
+    bgSeparation: string;
+    spillImmunity: string;
+    setupSpeed: string;
+    forgiveness: string;
+    bgFalloff: string;
+    roomFit: string;
+    partWhat: string;
+    partTarget: string;
+    partMistakes: string;
+    fastestRuin: string;
+    partObjective: string;
+    partSubjective: string;
+    partBreaking: string;
+    shinesOn: string;
+    watchOut: string;
+    ready: string;
+    adapt: string;
+    conflict: string;
+    forgiving: string;
+    moderate: string;
+    finicky: string;
+    natural: string;
+    lightCount: (n: number) => string;
+  };
+  studio: {
+    presetAria: string;
+    customScene: string;
+    modSuffix: string;
+    save: string;
+    room: string;
+    camera: string;
+    pip: string;
+    viewMenu: string;
+    glasses: string;
+    guides: string;
+    resetOrbit: string;
+    tabKeyA: string;
+    tabLightB: string;
+    tabReflector: string;
+    tabWindow: string;
+    tabRoom: string;
+    tabCam: string;
+    lightTitle: (id: string, unitShort: string) => string;
+    on: string;
+    off: string;
+    unit: string;
+    role: string;
+    mount: string;
+    bounceTarget: string;
+    modifier: string;
+    gel: string;
+    azimuth: string;
+    elevation: string;
+    distance: string;
+    bounceShift: string;
+    zoomHead: string;
+    feather: string;
+    relPower: string;
+    bounceNotes: string;
+    lightOffHint: string;
+    roleKey: string;
+    roleFill: string;
+    roleRim: string;
+    roleBg: string;
+    roleAccent: string;
+    mountStand: string;
+    mountShelf: string;
+    mountCamera: string;
+    mountFloor: string;
+    windowTitle: string;
+    windowWall: string;
+    windowSky: string;
+    windowWidth: string;
+    windowHeight: string;
+    windowBalance: string;
+    windowOffHint: string;
+    wallLeft: string;
+    wallRight: string;
+    wallFront: string;
+    wallBack: string;
+    skyOvercast: string;
+    skyShade: string;
+    skySun: string;
+    roomTitle: string;
+    seated: string;
+    standing: string;
+    roomWidth: string;
+    roomHeight: string;
+    subjToWall: string;
+    wallColor: string;
+    ceilColor: string;
+    wallSurface: string;
+    ceilSurface: string;
+    camTitle: string;
+    lenses: string;
+    aperture: string;
+    iso: string;
+    reflTitle: string;
+    reflPlacement: string;
+    reflDist: string;
+    reflDiam: string;
+    reflOffHint: string;
+    reflTypes: Record<ReflectorType, string>;
+    reflPlacements: Record<ReflectorPlacement, string>;
+    metricRatio: string;
+    metricSoftness: string;
+    metricFalloff: string;
+    metricSpill: string;
+    metricBounce: string;
+    metricGlare: string;
+    metricPower: (id: string) => string;
+    glareClear: string;
+    glareTight: (deg: number) => string;
+    glareHit: string;
+    cleanGeometry: string;
+    saveModalTitle: string;
+    saveModalDesc: string;
+    presetNamePlaceholder: string;
+    presetNotePlaceholder: string;
+    cancel: string;
+    savePreset: string;
+    moreWarnings: (n: number) => string;
+  };
+  subjects: {
+    title: string;
+    subtitle: string;
+    checklistTitle: string;
+    checklistIntro: string;
+    opticalCause: string;
+    doThis: string;
+    avoid: string;
+    ruleOfThumb: string;
+    openInStudio: string;
+    glareBadge: string;
+    close: string;
+  };
+  kit: {
+    title: string;
+    subtitle: string;
+    resetKit: string;
+    langTitle: string;
+    langDesc: string;
+    gearTitle: string;
+    primaryStrobe: string;
+    secondaryStrobe: string;
+    none: string;
+    stands: string;
+    standOption: (n: number) => string;
+    maxHeight: string;
+    baseAperture: string;
+    akR1Label: string;
+    gelsLabel: string;
+    triggerLabel: string;
+    reflectorLabel: string;
+    reflectorHint: string;
+    modifiersTitle: string;
+    roomsTitle: string;
+    deleteRoom: string;
+    deletePreset: string;
+    defaultRoomName: (n: number) => string;
+    width: string;
+    length: string;
+    ceiling: string;
+    wallColor: string;
+    ceilColor: string;
+    wallSurface: string;
+    ceilSurface: string;
+    newRoomPlaceholder: string;
+    add: string;
+    presetsTitle: (n: number) => string;
+    presetsDesc: string;
+    importJson: string;
+    exportJson: string;
+    noPresets: string;
+    openStudio: string;
+  };
+  toasts: {
+    kitReset: string;
+    addedRoom: (name: string) => string;
+    savedPreset: (name: string) => string;
+    deletedPreset: string;
+    importedPresets: (n: number) => string;
+    compareLimit: string;
+    exportedJson: string;
+    invalidJson: string;
+    parseError: string;
+  };
+  categories: Record<SetupCategory, string>;
+  bounceLabels: Record<BounceTarget, string>;
+  clutterLabels: Record<WallClutter, string>;
+  modifierLabels: Record<ModifierId, string>;
+  gelLabels: Record<GelId, string>;
+  softnessLabels: Record<'hard' | 'crisp' | 'medium-soft' | 'soft' | 'wrap', string>;
+  contrastLabels: Record<'flat' | 'moderate' | 'sculpted' | 'dramatic' | 'chiaroscuro', string>;
+  riskLabels: Record<'negligible' | 'mild' | 'strong', string>;
+}
+
+export const TRANSLATIONS: Record<Locale, Translations> = {
+  en: {
+    nav: {
+      atlas: 'Atlas',
+      studio: 'Studio',
+      subjects: 'Subjects',
+      kit: 'Kit',
+    },
+    atlas: {
+      searchPlaceholder: 'Search setups, traits…',
+      clearSearch: 'Clear search',
+      resultsCount: (n) => `${n} setups`,
+      all: 'All',
+      myGear: 'My Gear',
+      saved: 'Saved',
+      noResults: 'No setups match this filter.',
+      resetFilters: 'Reset filters',
+      openStudio: 'Open in 3D Studio',
+      testMyRoom: 'Test in My Room',
+      compare: 'Compare',
+      compared: 'In Compare',
+      compareBtn: (n) => `Compare ${n}`,
+      clear: 'Clear',
+      compareTitle: 'Compare',
+      compareSubtitle: (n) => `${n} setups side by side`,
+      keyDifferences: 'Key Differences',
+      detailClose: 'Close',
+      bookmarkAria: 'Bookmark',
+      standNote: 'Stand setup',
+      workaround: 'Workaround',
+      metricsTitle: 'Optical Profile',
+      ratio: 'Ratio',
+      softness: 'Softness',
+      bgSeparation: 'Separation',
+      spillImmunity: 'Spill Control',
+      setupSpeed: 'Speed',
+      forgiveness: 'Forgiveness',
+      bgFalloff: 'BG Falloff',
+      roomFit: 'Room Fit',
+      partWhat: 'What It Is',
+      partTarget: 'Target Result',
+      partMistakes: 'Mistakes & Visual Tells',
+      fastestRuin: 'Fastest way to ruin it',
+      partObjective: 'Objective Physics',
+      partSubjective: 'Subjective Craft',
+      partBreaking: 'When Breaking the Rule Works',
+      shinesOn: 'Shines on',
+      watchOut: 'Watch out on',
+      ready: 'Ready',
+      adapt: 'Adapt',
+      conflict: 'Conflict',
+      forgiving: 'Forgiving',
+      moderate: 'Moderate',
+      finicky: 'Finicky',
+      natural: 'Window',
+      lightCount: (n) => (n === 0 ? 'Window' : `${n}-Light`),
+    },
+    studio: {
+      presetAria: 'Preset',
+      customScene: 'Custom Scene',
+      modSuffix: 'Mod',
+      save: 'Save',
+      room: 'Room',
+      camera: 'Camera',
+      pip: 'PiP',
+      viewMenu: 'View',
+      glasses: 'Eyeglasses',
+      guides: 'Light Guides',
+      resetOrbit: 'Reset View',
+      tabKeyA: 'Key A',
+      tabLightB: 'Light B',
+      tabReflector: 'Refl.',
+      tabWindow: 'Window',
+      tabRoom: 'Room',
+      tabCam: 'Camera',
+      lightTitle: (id, unitShort) => `${id === 'a' ? 'Key Light A' : 'Light B'} · ${unitShort}`,
+      on: 'ON',
+      off: 'OFF',
+      unit: 'Unit',
+      role: 'Role',
+      mount: 'Mount',
+      bounceTarget: 'Bounce',
+      modifier: 'Modifier',
+      gel: 'Color Gel',
+      azimuth: 'Azimuth (L ↔ R)',
+      elevation: 'Elevation',
+      distance: 'Distance',
+      bounceShift: 'Bounce Shift',
+      zoomHead: 'Flash Zoom',
+      feather: 'Feather',
+      relPower: 'Power Offset',
+      bounceNotes: 'Bounce Physics',
+      lightOffHint: 'Turn ON to add this flash to the scene and power calculator.',
+      roleKey: 'Key',
+      roleFill: 'Fill',
+      roleRim: 'Rim / Hair',
+      roleBg: 'Background',
+      roleAccent: 'Accent',
+      mountStand: 'Light Stand',
+      mountShelf: 'Shelf / Table',
+      mountCamera: 'On-Camera',
+      mountFloor: 'Floor',
+      windowTitle: 'Window Light',
+      windowWall: 'Wall',
+      windowSky: 'Sky',
+      windowWidth: 'Width',
+      windowHeight: 'Height',
+      windowBalance: 'Balance',
+      windowOffHint: 'Enable to study natural daylight or blend it with strobes.',
+      wallLeft: 'Left Wall',
+      wallRight: 'Right Wall',
+      wallFront: 'Behind Camera',
+      wallBack: 'Behind Subject',
+      skyOvercast: 'Overcast',
+      skyShade: 'Open Shade',
+      skySun: 'Direct Sun',
+      roomTitle: 'Room',
+      seated: 'Seated',
+      standing: 'Standing',
+      roomWidth: 'Width',
+      roomHeight: 'Ceiling',
+      subjToWall: 'To Back Wall',
+      wallColor: 'Wall Color',
+      ceilColor: 'Ceiling Color',
+      wallSurface: 'Wall Surface',
+      ceilSurface: 'Ceiling Surface',
+      camTitle: 'Camera',
+      lenses: 'Focal Length',
+      aperture: 'Aperture',
+      iso: 'ISO',
+      reflTitle: 'Reflector / Flag',
+      reflPlacement: 'Placement',
+      reflDist: 'Distance',
+      reflDiam: 'Diameter',
+      reflOffHint: 'Optional fill or negative-fill board.',
+      reflTypes: {
+        white: 'White',
+        silver: 'Silver',
+        gold: 'Gold',
+        'black-negative': 'Black',
+      },
+      reflPlacements: {
+        'opposite-key': 'Opposite Key',
+        'clamshell-below': 'Below Chin',
+        'camera-left': 'Camera Left',
+        'camera-right': 'Camera Right',
+      },
+      metricRatio: 'Ratio',
+      metricSoftness: 'Softness',
+      metricFalloff: 'BG Falloff',
+      metricSpill: 'Spill',
+      metricBounce: 'Bounce',
+      metricGlare: 'Glare',
+      metricPower: (id) => (id === 'a' ? 'A Power' : 'B Power'),
+      glareClear: 'CLEAR',
+      glareTight: (deg) => `TIGHT ${deg}°`,
+      glareHit: 'GLARE',
+      cleanGeometry: 'Clean geometry — no active warnings.',
+      saveModalTitle: 'Save Preset',
+      saveModalDesc: 'Saved locally on this device with all lights, room, and lens settings.',
+      presetNamePlaceholder: 'Preset name',
+      presetNotePlaceholder: 'Short note (optional)',
+      cancel: 'Cancel',
+      savePreset: 'Save',
+      moreWarnings: (n) => `+${n} more`,
+    },
+    subjects: {
+      title: 'Subjects',
+      subtitle: 'Optical rules for real faces, skin, and glasses.',
+      checklistTitle: 'Before Moving a Light',
+      checklistIntro: 'Check these four non-lighting factors first:',
+      opticalCause: 'Optical Cause',
+      doThis: 'Adjust',
+      avoid: 'Avoid',
+      ruleOfThumb: 'Key Rule',
+      openInStudio: 'Open in 3D Studio',
+      glareBadge: 'Glare check',
+      close: 'Close',
+    },
+    kit: {
+      title: 'My Kit & Rooms',
+      subtitle: 'Matched to your Godox V1 Mid, iT32 + X5, AK-R1 kit, 60 cm diffuser, and 1 stand.',
+      resetKit: 'Reset',
+      langTitle: 'Language / Nyelv',
+      langDesc: 'Switch interface, breakdowns, and glossary between English and Hungarian.',
+      gearTitle: 'Gear',
+      primaryStrobe: 'Primary Strobe',
+      secondaryStrobe: 'Secondary Strobe',
+      none: 'None',
+      stands: 'Stands',
+      standOption: (n) => `${n} stand${n === 1 ? '' : 's'}`,
+      maxHeight: 'Max Height',
+      baseAperture: 'Aperture',
+      akR1Label: 'AK-R1 Kit',
+      gelsLabel: 'Color Gels',
+      triggerLabel: 'X5 Trigger',
+      reflectorLabel: 'Reflector / Fill Board',
+      reflectorHint: 'Leave OFF if you do not own a reflector or foam board — hides it from Atlas & Studio.',
+      modifiersTitle: 'Owned Modifiers',
+      roomsTitle: 'Rooms',
+      deleteRoom: 'Delete room',
+      deletePreset: 'Delete preset',
+      defaultRoomName: (n) => `Room ${n}`,
+      width: 'Width (m)',
+      length: 'Length (m)',
+      ceiling: 'Ceiling (m)',
+      wallColor: 'Wall Color',
+      ceilColor: 'Ceiling',
+      wallSurface: 'Wall Surface',
+      ceilSurface: 'Ceiling Surface',
+      newRoomPlaceholder: 'New room name…',
+      add: 'Add',
+      presetsTitle: (n) => `Saved Presets (${n})`,
+      presetsDesc: 'Custom lighting scenes stored locally.',
+      importJson: 'Import',
+      exportJson: 'Export',
+      noPresets: 'No saved presets yet.',
+      openStudio: 'Open in Studio',
+    },
+    toasts: {
+      kitReset: 'Kit reset to default Godox setup',
+      addedRoom: (name) => `Added room "${name}"`,
+      savedPreset: (name) => `Saved "${name}"`,
+      deletedPreset: 'Preset deleted',
+      importedPresets: (n) => `Imported ${n} preset(s)`,
+      compareLimit: 'Compare up to 3 setups at once',
+      exportedJson: 'Exported JSON',
+      invalidJson: 'Invalid JSON',
+      parseError: 'Could not parse JSON',
+    },
+    categories: {
+      window: 'Window',
+      bounce: 'Bounce',
+      'one-light': '1-Light',
+      'two-light': '2-Light',
+      experimental: 'Experimental',
+    },
+    bounceLabels: {
+      none: 'Direct',
+      ceiling: 'Ceiling',
+      'left-wall': 'Left Wall',
+      'right-wall': 'Right Wall',
+      'rear-wall': 'Rear Wall',
+    },
+    clutterLabels: {
+      'clean-matte': 'Clean matte',
+      'art-cluttered': 'Art & shelves',
+      'dark-absorbing': 'Dark / fabric',
+      glossy: 'Glossy / glass',
+    },
+    modifierLabels: {
+      bare: 'Bare head',
+      'ak-r11-dome': 'AK-R11 Dome',
+      'ak-r12-bounce-card': 'AK-R12 Card',
+      'ak-r13-diffuser-plate': 'AK-R13 Plate',
+      'ak-r14-barn-doors': 'AK-R14 Barn Doors',
+      'ak-r15-grid-30': 'AK-R15 30° Grid',
+      'ak-r1-snoot': 'AK-R1 Snoot',
+      'round-diffuser-60': '60 cm Diffuser',
+      'round-diffuser-80': '80 cm Diffuser',
+      'umbrella-shoot-105': '105 cm Umbrella',
+      'umbrella-bounce-105': '105 cm Refl. Umb.',
+      'octabox-90': '90 cm Octabox',
+      'softbox-grid-80': '80 cm Gridded Box',
+    },
+    gelLabels: {
+      none: 'Clean (5600 K)',
+      'cto-quarter': '1/4 CTO',
+      'cto-half': '1/2 CTO',
+      'cto-full': 'Full CTO',
+      'ctb-half': '1/2 CTB',
+      'ctb-full': 'Full CTB',
+      'green-fluor': '+Green',
+      amber: 'Amber',
+      teal: 'Teal',
+      magenta: 'Magenta',
+      red: 'Red',
+    },
+    softnessLabels: {
+      hard: 'Hard',
+      crisp: 'Crisp',
+      'medium-soft': 'Med-Soft',
+      soft: 'Soft',
+      wrap: 'Wrap',
+    },
+    contrastLabels: {
+      flat: 'flat',
+      moderate: 'moderate',
+      sculpted: 'sculpted',
+      dramatic: 'dramatic',
+      chiaroscuro: 'noir',
+    },
+    riskLabels: {
+      negligible: 'low',
+      mild: 'mild',
+      strong: 'high',
+    },
+  },
+  hu: {
+    nav: {
+      atlas: 'Atlasz',
+      studio: 'Stúdió',
+      subjects: 'Arcok',
+      kit: 'Felszerelés',
+    },
+    atlas: {
+      searchPlaceholder: 'Keresés beállításra, arcvonásra…',
+      clearSearch: 'Törlés',
+      resultsCount: (n) => `${n} beállítás`,
+      all: 'Mind',
+      myGear: 'Saját cucc',
+      saved: 'Mentett',
+      noResults: 'Nincs találat erre a szűrésre.',
+      resetFilters: 'Szűrők törlése',
+      openStudio: 'Megnyitás 3D Stúdióban',
+      testMyRoom: 'Saját szobámban',
+      compare: 'Összehasonlít',
+      compared: 'Kijelölve',
+      compareBtn: (n) => `Összehasonlít (${n})`,
+      clear: 'Törlés',
+      compareTitle: 'Összehasonlítás',
+      compareSubtitle: (n) => `${n} beállítás egymás mellett`,
+      keyDifferences: 'Fő különbségek',
+      detailClose: 'Bezárás',
+      bookmarkAria: 'Könyvjelző',
+      standNote: 'Állványozás',
+      workaround: 'Megoldás',
+      metricsTitle: 'Optikai profil',
+      ratio: 'Kontraszt',
+      softness: 'Lágyság',
+      bgSeparation: 'Elválasztás',
+      spillImmunity: 'Falfény ellen',
+      setupSpeed: 'Gyorsaság',
+      forgiveness: 'Megbocsátó',
+      bgFalloff: 'Háttér esés',
+      roomFit: 'Szoba',
+      partWhat: 'Mi ez?',
+      partTarget: 'Ideális eredmény',
+      partMistakes: 'Gyakori hibák és jelek',
+      fastestRuin: 'Így rontod el leggyorsabban',
+      partObjective: 'Objektív fizika',
+      partSubjective: 'Szubjektív művészet',
+      partBreaking: 'Mikor működik a szabályszegés?',
+      shinesOn: 'Jól áll',
+      watchOut: 'Óvatosan',
+      ready: 'Kész',
+      adapt: 'Alakít',
+      conflict: 'Ütközés',
+      forgiving: 'Könnyű',
+      moderate: 'Közepes',
+      finicky: 'Kényes',
+      natural: 'Ablak',
+      lightCount: (n) => (n === 0 ? 'Ablak' : `${n} vaku`),
+    },
+    studio: {
+      presetAria: 'Előre beállított fény',
+      customScene: 'Egyéni beállítás',
+      modSuffix: 'módosított',
+      save: 'Mentés',
+      room: 'Szoba',
+      camera: 'Kamera',
+      pip: 'PiP',
+      viewMenu: 'Nézet',
+      glasses: 'Szemüveg',
+      guides: 'Segédvonalak',
+      resetOrbit: 'Alapnézet',
+      tabKeyA: 'Fő A',
+      tabLightB: 'Vaku B',
+      tabReflector: 'Derítő',
+      tabWindow: 'Ablak',
+      tabRoom: 'Szoba',
+      tabCam: 'Kamera',
+      lightTitle: (id, unitShort) => `${id === 'a' ? 'Főfény A' : 'Vaku B'} · ${unitShort}`,
+      on: 'BE',
+      off: 'KI',
+      unit: 'Vaku',
+      role: 'Szerep',
+      mount: 'Rögzítés',
+      bounceTarget: 'Visszaverés',
+      modifier: 'Fényformáló',
+      gel: 'Színszűrő',
+      azimuth: 'Szög (B ↔ J)',
+      elevation: 'Magasság',
+      distance: 'Távolság',
+      bounceShift: 'Folt eltolás',
+      zoomHead: 'Vaku zoom',
+      feather: 'Elforgatás',
+      relPower: 'Erő arány',
+      bounceNotes: 'Visszaverés fizika',
+      lightOffHint: 'Kapcsold BE, hogy hozzáadd a jelenethez és a teljesítmény-számításhoz.',
+      roleKey: 'Főfény',
+      roleFill: 'Derítés',
+      roleRim: 'Élfény / haj',
+      roleBg: 'Háttér',
+      roleAccent: 'Kiemelő',
+      mountStand: 'Állvány',
+      mountShelf: 'Polc / asztal',
+      mountCamera: 'Vázon',
+      mountFloor: 'Padló',
+      windowTitle: 'Ablakfény',
+      windowWall: 'Fal',
+      windowSky: 'Égbolt',
+      windowWidth: 'Szélesség',
+      windowHeight: 'Magasság',
+      windowBalance: 'Arány',
+      windowOffHint: 'Kapcsold be természetes ablakfényhez vagy vakuval keverve.',
+      wallLeft: 'Bal fal',
+      wallRight: 'Jobb fal',
+      wallFront: 'Kamera mögött',
+      wallBack: 'Modell mögött',
+      skyOvercast: 'Borult (lágy)',
+      skyShade: 'Árnyék (hűvös)',
+      skySun: 'Direkt nap',
+      roomTitle: 'Szoba',
+      seated: 'Ülve',
+      standing: 'Állva',
+      roomWidth: 'Szélesség',
+      roomHeight: 'Belmagasság',
+      subjToWall: 'Hátsó faltól',
+      wallColor: 'Falszín',
+      ceilColor: 'Plafon színe',
+      wallSurface: 'Falfelület',
+      ceilSurface: 'Plafon',
+      camTitle: 'Kamera',
+      lenses: 'Gyújtótávolság',
+      aperture: 'Rekesz',
+      iso: 'ISO',
+      reflTitle: 'Derítőlap',
+      reflPlacement: 'Pozíció',
+      reflDist: 'Távolság',
+      reflDiam: 'Átmérő',
+      reflOffHint: 'Opcionális derítő vagy fekete fényelnyelő lap.',
+      reflTypes: {
+        white: 'Fehér',
+        silver: 'Ezüst',
+        gold: 'Arany',
+        'black-negative': 'Fekete',
+      },
+      reflPlacements: {
+        'opposite-key': 'Főfénnyel szemben',
+        'clamshell-below': 'Áll alatt',
+        'camera-left': 'Kamera bal',
+        'camera-right': 'Kamera jobb',
+      },
+      metricRatio: 'Fényarány',
+      metricSoftness: 'Lágyság',
+      metricFalloff: 'Háttér esés',
+      metricSpill: 'Falfény',
+      metricBounce: 'Visszaverés',
+      metricGlare: 'Csillanás',
+      metricPower: (id) => (id === 'a' ? 'Vaku A' : 'Vaku B'),
+      glareClear: 'TISZTA',
+      glareTight: (deg) => `SZŰK ${deg}°`,
+      glareHit: 'CSILLAN',
+      cleanGeometry: 'Tiszta geometria — nincs figyelmeztetés.',
+      saveModalTitle: 'Beállítás mentése',
+      saveModalDesc: 'Helyben tárolva ezen az eszközön minden fénnyel és szobaadattal.',
+      presetNamePlaceholder: 'Név',
+      presetNotePlaceholder: 'Rövid jegyzet (opcionális)',
+      cancel: 'Mégse',
+      savePreset: 'Mentés',
+      moreWarnings: (n) => `+${n} másik`,
+    },
+    subjects: {
+      title: 'Arcok',
+      subtitle: 'Optikai szabályok valós arcokra, bőrtípusokra és szemüvegre.',
+      checklistTitle: 'Mielőtt a vakuhoz nyúlsz',
+      checklistIntro: 'Nézd meg előbb ezt a négy nem-világítási tényezőt:',
+      opticalCause: 'Optikai ok',
+      doThis: 'Ezt tedd',
+      avoid: 'Kerüld',
+      ruleOfThumb: 'Alapszabály',
+      openInStudio: 'Megnyitás 3D Stúdióban',
+      glareBadge: 'Csillanás',
+      close: 'Bezárás',
+    },
+    kit: {
+      title: 'Felszerelés',
+      subtitle: 'Alapbeállítás: Godox V1 Mid, iT32 + X5, AK-R1 szett, 60 cm diffúzor, 1 állvány.',
+      resetKit: 'Alapérték',
+      langTitle: 'Nyelv / Language',
+      langDesc: 'Teljes felület, elemzések és szótár váltása magyar és angol között.',
+      gearTitle: 'Eszközök',
+      primaryStrobe: 'Fő vaku',
+      secondaryStrobe: 'Második vaku',
+      none: 'Nincs',
+      stands: 'Állványok',
+      standOption: (n) => `${n} állvány`,
+      maxHeight: 'Max magasság',
+      baseAperture: 'Alap rekesz',
+      akR1Label: 'AK-R1 szett',
+      gelsLabel: 'Színszűrők',
+      triggerLabel: 'X5 kioldó',
+      reflectorLabel: 'Derítőlap / hungarocell',
+      reflectorHint: 'Hagyd KI, ha nincs derítőlapod — így elrejtjük az Atlaszból és a Stúdióból.',
+      modifiersTitle: 'Meglévő fényformálók',
+      roomsTitle: 'Szobák',
+      deleteRoom: 'Szoba törlése',
+      deletePreset: 'Beállítás törlése',
+      defaultRoomName: (n) => `${n}. szoba`,
+      width: 'Szélesség (m)',
+      length: 'Hossz (m)',
+      ceiling: 'Belmag. (m)',
+      wallColor: 'Falszín',
+      ceilColor: 'Plafon',
+      wallSurface: 'Falfelület',
+      ceilSurface: 'Plafon',
+      newRoomPlaceholder: 'Új szoba neve…',
+      add: 'Hozzáad',
+      presetsTitle: (n) => `Mentett beállítások (${n})`,
+      presetsDesc: 'Saját módosított jelenetek helyi tárolóban.',
+      importJson: 'Import',
+      exportJson: 'Export',
+      noPresets: 'Még nincs mentett beállítás.',
+      openStudio: 'Stúdió',
+    },
+    toasts: {
+      kitReset: 'Felszerelés visszaállítva az alap Godox szettre',
+      addedRoom: (name) => `„${name}” szoba hozzáadva`,
+      savedPreset: (name) => `„${name}” elmentve`,
+      deletedPreset: 'Beállítás törölve',
+      importedPresets: (n) => `${n} beállítás importálva`,
+      compareLimit: 'Egyszerre legfeljebb 3 beállítást hasonlíthatsz össze',
+      exportedJson: 'JSON exportálva',
+      invalidJson: 'Érvénytelen JSON',
+      parseError: 'Nem sikerült beolvasni a JSON-t',
+    },
+    categories: {
+      window: 'Ablak',
+      bounce: 'Visszaverés',
+      'one-light': '1 vaku',
+      'two-light': '2 vaku',
+      experimental: 'Kísérleti',
+    },
+    bounceLabels: {
+      none: 'Közvetlen',
+      ceiling: 'Plafon',
+      'left-wall': 'Bal fal',
+      'right-wall': 'Jobb fal',
+      'rear-wall': 'Hátsó fal',
+    },
+    clutterLabels: {
+      'clean-matte': 'Tiszta matt',
+      'art-cluttered': 'Képek / polcok',
+      'dark-absorbing': 'Sötét / szövet',
+      glossy: 'Fényes / üveg',
+    },
+    modifierLabels: {
+      bare: 'Csupasz vaku',
+      'ak-r11-dome': 'AK-R11 búra',
+      'ak-r12-bounce-card': 'AK-R12 derítőkártya',
+      'ak-r13-diffuser-plate': 'AK-R13 szórólemez',
+      'ak-r14-barn-doors': 'AK-R14 terelőlap',
+      'ak-r15-grid-30': 'AK-R15 méhsejtrács',
+      'ak-r1-snoot': 'AK-R1 szűkítő',
+      'round-diffuser-60': '60 cm kör diffúzor',
+      'round-diffuser-80': '80 cm kör diffúzor',
+      'umbrella-shoot-105': '105 cm ernyő',
+      'umbrella-bounce-105': '105 cm fényverő',
+      'octabox-90': '90 cm octabox',
+      'softbox-grid-80': '80 cm rácsos box',
+    },
+    gelLabels: {
+      none: 'Tiszta (5600 K)',
+      'cto-quarter': '1/4 CTO',
+      'cto-half': '1/2 CTO',
+      'cto-full': 'Teljes CTO',
+      'ctb-half': '1/2 CTB',
+      'ctb-full': 'Teljes CTB',
+      'green-fluor': '+Zöld',
+      amber: 'Borostyán',
+      teal: 'Kékeszöld',
+      magenta: 'Magenta',
+      red: 'Piros',
+    },
+    softnessLabels: {
+      hard: 'Kemény',
+      crisp: 'Éles',
+      'medium-soft': 'Közepes',
+      soft: 'Lágy',
+      wrap: 'Ölelő',
+    },
+    contrastLabels: {
+      flat: 'lapos',
+      moderate: 'kiegyensúlyozott',
+      sculpted: 'szoborszerű',
+      dramatic: 'drámai',
+      chiaroscuro: 'noir',
+    },
+    riskLabels: {
+      negligible: 'kicsi',
+      mild: 'enyhe',
+      strong: 'erős',
+    },
+  },
+};

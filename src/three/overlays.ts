@@ -24,9 +24,9 @@ export function createOverlays(): OverlaysHandle {
 
   // Floor distance rings (0.5 m, 1.0 m, 2.0 m, 3.0 m)
   const ringMat = new THREE.LineBasicMaterial({
-    color: 0x3a3a40,
+    color: 0x3a3a42,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.28,
   });
   const rings: THREE.Line[] = [];
   [0.5, 1.0, 2.0, 3.0].forEach((r) => {
@@ -37,14 +37,14 @@ export function createOverlays(): OverlaysHandle {
 
   // Camera tripod + body marker
   const cameraGroup = new THREE.Group();
-  const camMat = new THREE.MeshStandardMaterial({ color: 0x38383e, roughness: 0.45, metalness: 0.6 });
-  const bodyGeom = new THREE.BoxGeometry(0.14, 0.1, 0.09);
-  const lensGeom = new THREE.CylinderGeometry(0.036, 0.04, 0.09, 16);
+  const camMat = new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.45, metalness: 0.55 });
+  const bodyGeom = new THREE.BoxGeometry(0.13, 0.09, 0.08);
+  const lensGeom = new THREE.CylinderGeometry(0.034, 0.038, 0.085, 18);
   lensGeom.rotateX(Math.PI / 2);
-  const legGeom = new THREE.CylinderGeometry(0.008, 0.008, 1, 8);
+  const legGeom = new THREE.CylinderGeometry(0.006, 0.006, 1, 8);
   const camBody = new THREE.Mesh(bodyGeom, camMat);
   const camLens = new THREE.Mesh(lensGeom, camMat);
-  camLens.position.z = -0.075;
+  camLens.position.z = -0.07;
   const tripodPole = new THREE.Mesh(legGeom, camMat);
   tripodPole.name = 'tripodPole';
   cameraGroup.add(camBody, camLens, tripodPole);
@@ -69,8 +69,8 @@ export function createOverlays(): OverlaysHandle {
 
   // Bounce / aim ray lines (up to 2 strobes)
   const makeRayPair = () => {
-    const matA = new THREE.LineDashedMaterial({ color: 0x5cc994, dashSize: 0.08, gapSize: 0.05, transparent: true, opacity: 0.78 });
-    const matB = new THREE.LineDashedMaterial({ color: 0xe09f5a, dashSize: 0.08, gapSize: 0.05, transparent: true, opacity: 0.72 });
+    const matA = new THREE.LineDashedMaterial({ color: 0x5cc994, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity: 0.52 });
+    const matB = new THREE.LineDashedMaterial({ color: 0xe09f5a, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity: 0.55 });
     const line1 = new THREE.Line(new THREE.BufferGeometry(), matA);
     const line2 = new THREE.Line(new THREE.BufferGeometry(), matB);
     group.add(line1, line2);

@@ -1,5 +1,5 @@
 interface SegmentBarProps {
-  value: number; // 1..10
+  value: number;
   max?: number;
   tone?: 'neutral' | 'pro' | 'caution' | 'warn';
   label?: string;
@@ -17,9 +17,9 @@ export function SegmentBar({ value, max = 10, tone = 'neutral', label }: Segment
           : 'bg-[#F5F5F7]';
 
   return (
-    <div className="flex items-center gap-2">
-      {label ? <span className="w-24 shrink-0 text-[11px] text-[#A1A1A6]">{label}</span> : null}
-      <div className="flex flex-1 items-center gap-[2px]" aria-label={`${value} out of ${max}`}>
+    <div className="flex items-center gap-3">
+      {label ? <span className="w-28 shrink-0 text-[13px] text-[#A1A1A6]">{label}</span> : null}
+      <div className="flex flex-1 items-center gap-[2px]" aria-label={`${value} / ${max}`}>
         {Array.from({ length: max }).map((_, idx) => (
           <span
             key={idx}
@@ -27,7 +27,7 @@ export function SegmentBar({ value, max = 10, tone = 'neutral', label }: Segment
           />
         ))}
       </div>
-      <span className="font-mono-tech w-6 shrink-0 text-right text-[11px] text-[#A1A1A6]">{value}</span>
+      <span className="font-mono-tech w-6 shrink-0 text-right text-[12px] text-[#A1A1A6]">{value}</span>
     </div>
   );
 }

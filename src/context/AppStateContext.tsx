@@ -8,12 +8,16 @@ import {
   type ReactNode,
 } from 'react';
 import { SETUP_BY_ID } from '../data/setups';
+import { TRANSLATIONS, type Translations } from '../data/i18n';
 import { getDefaultAppState, loadAppState, saveAppState } from '../lib/storage';
 import type { RoomConfig, SceneConfig } from '../types/lighting';
-import type { AppState, CustomPreset, UserKit } from '../types/user';
+import type { AppState, CustomPreset, Locale, UserKit } from '../types/user';
 
 interface AppStateContextValue {
   state: AppState;
+  locale: Locale;
+  t: Translations;
+  setLocale: (locale: Locale) => void;
   activeRoom: RoomConfig;
   studioScene: SceneConfig;
   activeSetupId: string | null;
@@ -63,6 +67,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     saveAppState(state);
   }, [state]);
 
+  const setLocale = useCallback((locale: Locale) => {
+    setState((prev) => ({ ...prev, locale }));
+  }, []);
+
+  const t = TRANSLATIONS[state.locale];
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
@@ -109,8 +119,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const resetKit = useCallback(() => {
     const def = getDefaultAppState();
     setState((prev) => ({ ...prev, kit: def.kit }));
-    showToast('Kit reset to default Godox setup');
-  }, [showToast]);
+    showToast(t.toasts.kitReset);
+  }, [showToast, t.toasts.kitReset]);
 
   const setActiveRoomId = useCallback((roomId: string) => {
     setState((prev) => ({ ...prev, activeRoomId: roomId }));
@@ -129,8 +139,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       rooms: [...prev.rooms, { ...room }],
       activeRoomId: room.id,
     }));
-    showToast(`Added room "${room.name}"`);
-  }, [showToast]);
+    showToast(t.toasts.addedRoom(room.name));
+  }, [showToast, t.toasts]);
 
   const deleteRoom = useCallback((roomId: string) => {
     setState((prev) => {
@@ -143,7 +153,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const saveCustomPreset = useCallback(
     (name: string, note: string) => {
-      const cleanName = name.trim() || 'Custom Setup';
+      const cleanName = name.trim() || t.studio.customScene;
       const preset: CustomPreset = {
         id: `custom-${Date.now()}`,
         name: cleanName,
@@ -153,9 +163,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         scene: cloneScene(studioScene),
       };
       setState((prev) => ({ ...prev, customPresets: [preset, ...prev.customPresets] }));
-      showToast(`Saved "${cleanName}"`);
+      showToast(t.toasts.savedPreset(cleanName));
     },
-    [activeSetupId, showToast, studioScene],
+    [activeSetupId, showToast, studioScene, t.studio.customScene, t.toasts],
   );
 
   const deleteCustomPreset = useCallback((presetId: string) => {
@@ -163,8 +173,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       ...prev,
       customPresets: prev.customPresets.filter((p) => p.id !== presetId),
     }));
-    showToast('Preset deleted');
-  }, [showToast]);
+    showToast(t.toasts.deletedPreset);
+  }, [showToast, t.toasts.deletedPreset]);
 
   const importCustomPresets = useCallback(
     (presets: CustomPreset[]) => {
@@ -173,9 +183,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const merged = [...presets.filter((p) => p?.id && p?.scene && !existing.has(p.id)), ...prev.customPresets];
         return { ...prev, customPresets: merged };
       });
-      showToast(`Imported ${presets.length} preset(s)`);
+      showToast(t.toasts.importedPresets(presets.length));
     },
-    [showToast],
+    [showToast, t.toasts],
   );
 
   const toggleBookmark = useCallback((setupId: string) => {
@@ -197,13 +207,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           return { ...prev, compareIds: prev.compareIds.filter((id) => id !== setupId) };
         }
         if (prev.compareIds.length >= 3) {
-          showToast('Compare up to 3 setups at once');
+          showToast(t.toasts.compareLimit);
           return prev;
         }
         return { ...prev, compareIds: [...prev.compareIds, setupId] };
       });
     },
-    [showToast],
+    [showToast, t.toasts.compareLimit],
   );
 
   const removeCompare = useCallback((setupId: string) => {
@@ -218,6 +228,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     <AppStateContext.Provider
       value={{
         state,
+        locale: state.locale,
+        t,
+        setLocale,
         activeRoom,
         studioScene,
         activeSetupId,

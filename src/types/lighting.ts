@@ -173,6 +173,7 @@ export interface LightingSetup {
   fastestWayToRuin: string;
   intentTags: string[];
   requiresWindow: boolean;
+  requiresReflector?: boolean;
   requiredStandsMin: number;
   standWorkaroundNote: string;
   metrics: SetupMetrics;

@@ -228,4 +228,20 @@ describe('Optical Physics Engine', () => {
 
     expect(blackNeg.radiosity.keyFillRatio).toBeGreaterThan(whiteRefl.radiosity.keyFillRatio);
   });
+
+  it('excludes phantom reflectors from default My Kit and verifies two-clamshell uses real gear', async () => {
+    const { LIGHTING_SETUPS } = await import('../../../data/setups');
+    expect(DEFAULT_USER_KIT.hasReflectorBoard).toBe(false);
+
+    const myGearSetups = LIGHTING_SETUPS.filter((s) => !s.requiresReflector);
+    expect(myGearSetups.length).toBeGreaterThanOrEqual(27);
+    for (const s of myGearSetups) {
+      expect(s.scene.reflector.enabled).toBe(false);
+    }
+
+    const clamshell = LIGHTING_SETUPS.find((s) => s.id === 'two-clamshell');
+    expect(clamshell).toBeDefined();
+    expect(clamshell!.scene.lights.filter((l) => l.enabled).length).toBe(2);
+    expect(clamshell!.scene.lights.filter((l) => l.enabled && l.mount === 'stand').length).toBe(1);
+  });
 });

@@ -18,6 +18,7 @@ interface LightRigChannel {
   housing: THREE.Group;
   emitter: THREE.Mesh;
   emitterMat: THREE.MeshBasicMaterial;
+  rimMesh: THREE.Mesh;
   patchMesh: THREE.Mesh;
   patchMat: THREE.MeshBasicMaterial;
   standGroup: THREE.Group;
@@ -40,9 +41,9 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   const shadowSize = isMobile ? 1024 : 2048;
 
   const darkMetalMat = new THREE.MeshStandardMaterial({
-    color: 0x222328,
-    roughness: 0.5,
-    metalness: 0.72,
+    color: 0x34363e,
+    roughness: 0.45,
+    metalness: 0.68,
   });
   const propMat = new THREE.MeshStandardMaterial({
     color: 0x202024,
@@ -53,6 +54,7 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   const sharedBox = new THREE.BoxGeometry(1, 1, 1);
   const sharedCyl = new THREE.CylinderGeometry(1, 1, 1, 16);
   const sharedDisc = new THREE.CircleGeometry(0.5, 32);
+  const sharedRim = new THREE.TorusGeometry(0.5, 0.022, 10, 48);
 
   function buildChannel(idx: number): LightRigChannel {
     const spot = new THREE.SpotLight(0xffffff, 0, 12, Math.PI / 3, 0.55, 2);
@@ -72,14 +74,18 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     // Modifier visual housing + luminous emitter face (local +Z faces subject)
     const housing = new THREE.Group();
     const body = new THREE.Mesh(sharedBox, darkMetalMat);
-    body.scale.set(0.11, 0.11, 0.14);
-    body.position.set(0, 0, -0.08);
+    body.scale.set(0.085, 0.085, 0.11);
+    body.position.set(0, 0, -0.065);
     housing.add(body);
 
-    const emitterMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const emitterMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
     const emitter = new THREE.Mesh(sharedDisc, emitterMat);
     emitter.position.set(0, 0, 0.005);
     housing.add(emitter);
+
+    const rimMesh = new THREE.Mesh(sharedRim, darkMetalMat);
+    rimMesh.position.set(0, 0, 0.004);
+    housing.add(rimMesh);
     group.add(housing);
 
     // Virtual bounce patch glowing disc placed on wall/ceiling
@@ -124,7 +130,7 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     floorBase.visible = false;
     group.add(floorBase);
 
-    return { spot, rect, housing, emitter, emitterMat, patchMesh, patchMat, standGroup, shelfProp, floorBase };
+    return { spot, rect, housing, emitter, emitterMat, rimMesh, patchMesh, patchMat, standGroup, shelfProp, floorBase };
   }
 
   const channels = [buildChannel(0), buildChannel(1)];
@@ -207,7 +213,7 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     ch.spot.color.copy(color);
     // Keep subject illumination visually readable around 1.0x key even as distance changes subtly,
     // while accurately darkening the background wall when moving closer!
-    ch.spot.intensity = (lt.bounce ? 4.2 : 5.0) * dist * dist * 0.65 * evMult * roleBoost;
+    ch.spot.intensity = (lt.bounce ? 3.8 : 4.6) * dist * dist * 0.54 * evMult * roleBoost;
     // Scale cone angle based on modifier spill
     const coneRad = modSpec.beamHalfAngleDeg
       ? Math.min(Math.PI / 2.05, Math.max(0.24, (modSpec.beamHalfAngleDeg * 1.45 * Math.PI) / 180))
@@ -223,7 +229,7 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     ch.rect.width = rectSize;
     ch.rect.height = rectSize * (lt.bounce ? 0.85 : 1.0);
     ch.rect.color.copy(color);
-    ch.rect.intensity = (lt.bounce ? 1.8 : 2.6) * Math.min(3.0, Math.pow(0.85 / Math.max(0.12, rectSize), 0.7)) * evMult * (lt.role === 'background' ? 0.5 : 1.0);
+    ch.rect.intensity = (lt.bounce ? 1.4 : 2.0) * Math.min(3.0, Math.pow(0.85 / Math.max(0.12, rectSize), 0.7)) * evMult * (lt.role === 'background' ? 0.5 : 1.0);
     ch.rect.lookAt(spotTargetPos);
 
     // Physical flash/modifier visual silhouette
@@ -237,6 +243,8 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     const visualDiam = Math.max(0.1, Math.min(1.05, modSpec.diameterM));
     ch.emitter.scale.set(visualDiam, visualDiam, 1);
     ch.emitterMat.color.copy(color);
+    ch.rimMesh.scale.set(visualDiam, visualDiam, 1);
+    ch.rimMesh.visible = visualDiam > 0.25;
 
     // Virtual bounce patch on wall/ceiling
     if (lt.bounce && showOverlays) {
@@ -265,11 +273,11 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       ch.standGroup.position.set(srcPos.x, 0, srcPos.z);
       const pole = ch.standGroup.getObjectByName('pole') as THREE.Mesh;
       const poleH = Math.max(0.3, srcPos.y - 0.06);
-      pole.scale.set(0.014, poleH, 0.014);
+      pole.scale.set(0.009, poleH, 0.009);
       pole.position.set(0, poleH / 2, 0);
     } else if (mount === 'shelf-table') {
       const boxH = Math.max(0.25, srcPos.y - 0.08);
-      ch.shelfProp.scale.set(0.28, boxH, 0.24);
+      ch.shelfProp.scale.set(0.26, boxH, 0.22);
       ch.shelfProp.position.set(srcPos.x, boxH / 2, srcPos.z);
     } else if (mount === 'floor') {
       ch.floorBase.position.set(srcPos.x, 0.02, srcPos.z);
@@ -294,7 +302,7 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       winSpot.position.set(wp.x, wp.y, wp.z);
       winSpot.target.position.copy(headPos);
       winSpot.color.copy(wc);
-      winSpot.intensity = 4.6 * d * d * 0.65 * evMult * evalRes.window.relativeIntensity;
+      winSpot.intensity = 4.6 * d * d * 0.54 * evMult * evalRes.window.relativeIntensity;
       winSpot.shadow.radius = w.skyMode === 'direct-sun' ? 2.5 : 8.5;
 
       winRect.position.set(wp.x, wp.y, wp.z);
@@ -352,8 +360,8 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
 
     hemi.color.set(sf.ceiling.color);
     hemi.groundColor.set(sf.floor.color);
-    // Keep neutral studio deep and dark while living rooms retain subtle bounce lift
-    hemi.intensity = 0.08 + Math.min(0.28, (room.wallAlbedo + room.ceilingAlbedo) * 0.14);
+    // Keep neutral studio dramatic while preserving clean gallery sculpture readability
+    hemi.intensity = 0.14 + Math.min(0.28, (room.wallAlbedo + room.ceilingAlbedo) * 0.14);
   };
 
   const dispose = () => {
@@ -362,6 +370,7 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     sharedBox.dispose();
     sharedCyl.dispose();
     sharedDisc.dispose();
+    sharedRim.dispose();
     winPane.geometry.dispose();
     winPaneMat.dispose();
     winFrame.geometry.dispose();

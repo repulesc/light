@@ -55,7 +55,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Small bare flash or 90° split lighting unless intentionally celebrating rugged character texture.',
       'Steep overhead bounce that carves harsh under-eye and nasolabial folds.',
     ],
-    linkedSetupIds: ['one-clamshell-reflector', 'one-butterfly-paramount', 'exp-flat-editorial'],
+    linkedSetupIds: ['two-clamshell', 'one-butterfly-paramount', 'exp-flat-editorial'],
     quickTip: 'Want flattering? Move light closer to the lens AND closer to the face. Want gritty character? Swing it to 80° side.',
   },
   {
@@ -72,7 +72,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Overhead ceiling bounce (>55° elevation) — worst possible angle for dark circles.',
       'High butterfly/Rembrandt without lower fill.',
     ],
-    linkedSetupIds: ['one-clamshell-reflector', 'exp-flat-editorial', 'window-front'],
+    linkedSetupIds: ['two-clamshell', 'exp-flat-editorial', 'window-front'],
     quickTip: 'Your real-world instinct was 100% right: axial + low fill literally erases tear-trough shadows optically.',
   },
   {
@@ -138,7 +138,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     avoidActions: [
       'Unflagged ceiling bounce or >45° elevated butterfly/Rembrandt setups.',
     ],
-    linkedSetupIds: ['window-front', 'one-clamshell-reflector', 'bounce-side-wall'],
+    linkedSetupIds: ['window-front', 'two-clamshell', 'bounce-side-wall'],
     quickTip: 'Lower the light stand until the cornea lights up — catchlights tell you instantly when the brow clears.',
   },
   {

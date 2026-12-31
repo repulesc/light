@@ -1,5 +1,7 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
 import { GLOSSARY_ENTRIES } from '../data/glossary';
+import { GLOSSARY_HU } from '../data/glossaryHu';
+import { useAppState } from '../context/AppStateContext';
 import { useGlossary } from '../context/GlossaryContext';
 
 interface TermMatcher {
@@ -7,29 +9,37 @@ interface TermMatcher {
   regex: RegExp;
 }
 
-const MATCHERS: TermMatcher[] = GLOSSARY_ENTRIES.flatMap((entry) => {
-  const terms = [entry.term, ...(entry.aliases ?? [])]
-    .filter((t) => t.length >= 3)
-    .map((t) => ({ id: entry.id, raw: t }));
-  return terms;
-})
-  .sort((a, b) => b.raw.length - a.raw.length)
-  .map(({ id, raw }) => {
-    const escaped = raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return {
-      id,
-      regex: new RegExp(`(^|[^a-zA-Z])(${escaped})(?=$|[^a-zA-Z])`, 'i'),
-    };
-  });
+function buildMatchers(terms: Array<{ id: string; raw: string }>): TermMatcher[] {
+  return terms
+    .filter((t) => t.raw.length >= 3)
+    .sort((a, b) => b.raw.length - a.raw.length)
+    .map(({ id, raw }) => {
+      const escaped = raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return {
+        id,
+        regex: new RegExp(`(^|[^\\p{L}\\p{N}])(${escaped})(?=$|[^\\p{L}\\p{N}])`, 'iu'),
+      };
+    });
+}
 
-/**
- * Automatically highlights the first occurrence of known optical/portrait terms
- * inside prose paragraphs with dotted glossary popover buttons (Emulsion pattern).
- */
+const MATCHERS_EN = buildMatchers(
+  GLOSSARY_ENTRIES.flatMap((entry) => [entry.term, ...(entry.aliases ?? [])].map((raw) => ({ id: entry.id, raw }))),
+);
+
+const MATCHERS_HU = buildMatchers(
+  GLOSSARY_ENTRIES.flatMap((entry) => {
+    const hu = GLOSSARY_HU[entry.id];
+    const all = hu ? [hu.term, ...(hu.aliases ?? []), ...(entry.aliases ?? [])] : [entry.term, ...(entry.aliases ?? [])];
+    return all.map((raw) => ({ id: entry.id, raw }));
+  }),
+);
+
 export function GlossaryText({ text }: { text: string }) {
   const { openGlossary } = useGlossary();
+  const { locale } = useAppState();
 
   const nodes = useMemo<ReactNode[]>(() => {
+    const matchers = locale === 'hu' ? MATCHERS_HU : MATCHERS_EN;
     let remaining = text;
     const matchedIds = new Set<string>();
     const out: ReactNode[] = [];
@@ -37,7 +47,7 @@ export function GlossaryText({ text }: { text: string }) {
 
     while (remaining.length > 0 && matchedIds.size < 4) {
       let best: { id: string; start: number; end: number; prefix: string; word: string } | null = null;
-      for (const m of MATCHERS) {
+      for (const m of matchers) {
         if (matchedIds.has(m.id)) continue;
         const hit = m.regex.exec(remaining);
         if (!hit) continue;
@@ -75,7 +85,7 @@ export function GlossaryText({ text }: { text: string }) {
       out.push(<Fragment key={key++}>{remaining}</Fragment>);
     }
     return out;
-  }, [text, openGlossary]);
+  }, [text, openGlossary, locale]);
 
   return <>{nodes}</>;
 }
