@@ -136,7 +136,7 @@ export interface SceneConfig {
   glasses: boolean;
 }
 
-export type SetupCategory = 'window' | 'bounce' | 'one-light' | 'two-light' | 'experimental';
+export type SetupCategory = 'window' | 'bounce' | 'editorial' | 'classical' | 'two-light';
 export type ForgivenessTier = 'forgiving' | 'moderate' | 'finicky';
 
 export interface SetupMetrics {
@@ -174,6 +174,7 @@ export interface LightingSetup {
   intentTags: string[];
   requiresWindow: boolean;
   requiresReflector?: boolean;
+  requiresDiffuserMount?: boolean;
   requiredStandsMin: number;
   standWorkaroundNote: string;
   metrics: SetupMetrics;

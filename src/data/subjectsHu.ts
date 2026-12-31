@@ -63,7 +63,7 @@ export const SUBJECT_GUIDES_HU: Record<string, SubjectGuideHu> = {
     opticalCause: 'Minden 25° fölötti fenti fény árnyékot vet a szemgödör alsó részébe, felerősítve a fáradtságot.',
     recommendedAdjustments: [
       'Tartsd alacsonyabban a főfényt (0–15°), közel a lencse tengelyéhez.',
-      'Clamshell összeállítás: V1 Mid felülről + iT32 alulról −1,5 EV-n feltölti a karikákat.',
+      'Clamshell összeállítás: V1 Mid felülről + iT32 asztalról/ölből −1,6 EV-n feltölti a karikákat.',
       'Tarts lágyabb kontrasztot (1,5:1–2,2:1) letisztult háttérrel.',
     ],
     avoidActions: [
@@ -150,8 +150,8 @@ export const SUBJECT_GUIDES_HU: Record<string, SubjectGuideHu> = {
     subtitle: 'Erősebb tükröződő (spekuláris) formálás',
     opticalCause: 'Kisebb diffúz visszaverés miatt a bőrön megjelenő lágy fénycsillanások rajzolják meg igazán a 3D formákat.',
     recommendedAdjustments: [
-      'Nagy, közel hozott lágy fény (60 cm diffúzor közelről vagy széles ablak) a selymes fényátmenetekért.',
-      'Finom élfény (iT32 a váll mögött), hogy a sötét haj és ruha elváljon a háttértől.',
+      'Nagy, közel hozott lágy fény (széles oldalfal-visszaverés, ablak vagy ablakba támasztott 60 cm diffúzor) a selymes átmenetekért.',
+      'Halk háttér-tónuseméléssel különítsd el a sötét hajat a faltól.',
       'A csúcsfényekre exponálj óvatosan.',
     ],
     avoidActions: [
@@ -166,7 +166,7 @@ export const SUBJECT_GUIDES_HU: Record<string, SubjectGuideHu> = {
     recommendedAdjustments: [
       'Tartsd alacsonyabban a főfényt vagy forgasd kissé az arc elé.',
       'Használj AK-R14 terelőlapot a fejtető leárnyékolásához.',
-      'Az élfényt helyezd alacsonyabbra, váll mögé.',
+      'Kerüld a közvetlenül fej fölé emelt rácsot.',
     ],
     avoidActions: [
       'Közvetlenül a fej feletti plafonvisszaverés.',

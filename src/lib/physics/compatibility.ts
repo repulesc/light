@@ -78,6 +78,20 @@ export function evaluateSetupCompatibility(
     workarounds.push('Use a nearby white wall for bounce fill or a dark coat/blanket for negative fill.');
   }
 
+  // Diffuser stand/bracket check
+  const usesStandDiffuser = activeLights.some(
+    (l) =>
+      (l.modifier === 'round-diffuser-60' || l.modifier === 'round-diffuser-80') &&
+      l.mount === 'stand',
+  );
+  if ((usesStandDiffuser || setup.requiresDiffuserMount) && !kit.hasDiffuserMount) {
+    hasAdapt = true;
+    reasons.push('Uses a stand-mounted diffuser (no diffuser bracket enabled in Profile).');
+    workarounds.push(
+      'Have someone hold it, prop it inside a window frame, or bounce your flash off a side wall.',
+    );
+  }
+
   // Optical room warnings from physics evaluation
   for (const l of evaluation.lights) {
     if (!l.enabled) continue;

@@ -55,7 +55,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Small bare flash or 90° split lighting unless intentionally celebrating rugged character texture.',
       'Steep overhead bounce that carves harsh under-eye and nasolabial folds.',
     ],
-    linkedSetupIds: ['two-clamshell', 'one-butterfly-paramount', 'exp-flat-editorial'],
+    linkedSetupIds: ['two-clamshell', 'one-butterfly-paramount', 'bounce-avedon-wall'],
     quickTip: 'Want flattering? Move light closer to the lens AND closer to the face. Want gritty character? Swing it to 80° side.',
   },
   {
@@ -65,14 +65,14 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     opticalCause: 'Any elevated downward light (>25° elevation) casts the lower eyelid and orbital rim into dark troughs directly beneath the eye, making fatigue look dramatically worse.',
     recommendedAdjustments: [
       'Keep key light lower (0°–15° elevation) or near camera axis to project light straight into eye hollows.',
-      'Place a white/silver reflector close beneath the chest (clamshell fill) to bounce upward into under-eye pockets.',
+      'Place your iT32 low on a table or bounce off the rear wall to gently fill under-eye pockets.',
       'Slightly soften contrast (1.5:1 to 2.2:1 ratio) on a clean uncluttered background.',
     ],
     avoidActions: [
       'Overhead ceiling bounce (>55° elevation) — worst possible angle for dark circles.',
       'High butterfly/Rembrandt without lower fill.',
     ],
-    linkedSetupIds: ['two-clamshell', 'exp-flat-editorial', 'window-front'],
+    linkedSetupIds: ['two-clamshell', 'bounce-avedon-wall', 'window-front'],
     quickTip: 'Your real-world instinct was 100% right: axial + low fill literally erases tear-trough shadows optically.',
   },
   {
@@ -100,14 +100,14 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     recommendedAdjustments: [
       'Use short lighting (turn face ~25° toward key; camera views the shadowed wide cheek).',
       'Raise key slightly (+25° to +40° elevation) and narrow contrast to 3:1–4:1.',
-      'Add black negative fill on the camera-side cheek if living-room walls wash out contrast.',
+      'Let shadow fall off against a dark doorway or drape a dark coat on the shadow side for subtle negative fill.',
     ],
     avoidActions: [
       'Broad flat axial light directly in front of a bright white background.',
       'Low eye-level camera angle.',
     ],
     linkedSetupIds: ['one-short-broad', 'one-rembrandt', 'window-rembrandt-side'],
-    quickTip: 'Short lighting + a black foam board on the camera side visually slims instantly.',
+    quickTip: 'Short lighting + shadow away from a white wall visually slims instantly.',
   },
   {
     id: 'narrow-angular',
@@ -116,14 +116,14 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     opticalCause: 'Deep side shadows combined with short lighting can hollow out gaunt cheeks and exaggerate bone sharpness beyond flattering proportions.',
     recommendedAdjustments: [
       'Use broad lighting or soft frontal/loop angles (15°–35° azimuth) with generous wrap.',
-      'Keep ratios soft (2:1 to 2.5:1) using white reflector fill or wide wall bounce.',
+      'Keep ratios soft (2:1 to 2.5:1) using wide wall bounce or subtle on-axis iT32 fill.',
       'Shoot closer to eye level rather than strongly above.',
     ],
     avoidActions: [
       'Gridded side Rembrandt/Split with negative fill (can look harsh or sunken).',
     ],
     linkedSetupIds: ['window-front', 'bounce-behind-shoulder', 'two-key-fill'],
-    quickTip: 'Light the wider cheek toward the camera and open shadows with a white wall or reflector.',
+    quickTip: 'Light the wider cheek toward the camera and open shadows with a white wall.',
   },
   {
     id: 'deep-set-eyes',
@@ -133,7 +133,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     recommendedAdjustments: [
       'Lower key elevation closer to eye level (+5° to +20° max) so light travels straight underneath the brow bone.',
       'Verify visible catchlights in Camera POV before shooting.',
-      'Add AK-R12 bounce card or clamshell reflector if bouncing slightly high.',
+      'Add AK-R12 bounce card or low iT32 fill if bouncing slightly high.',
     ],
     avoidActions: [
       'Unflagged ceiling bounce or >45° elevated butterfly/Rembrandt setups.',
@@ -155,7 +155,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Large umbrellas/windows positioned low and directly behind the camera.',
       'Axial direct flash at eye height.',
     ],
-    linkedSetupIds: ['one-rembrandt', 'one-loop', 'two-key-rim'],
+    linkedSetupIds: ['one-rembrandt', 'one-loop', 'editorial-feathered-edge'],
     quickTip: 'Switch on Glasses in Studio 3D — raise/widen until the Glare readout flips CLEAR.',
     previewGlasses: true,
   },
@@ -165,15 +165,15 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     subtitle: 'Rich melanin absorption with vivid specular sheen',
     opticalCause: 'Lower diffuse reflectance means specular highlights (the mirror reflection of the light source shape/color on skin oil) carry far more of the portrait’s 3D sculpting than on pale skin.',
     recommendedAdjustments: [
-      'Use larger, cleaner soft sources (60–80 cm close diffuser or wide wall bounce) so specular gradients stay broad and luminous.',
-      'Add a gentle rim/hair separation light (iT32 behind shoulder) to delineate dark hair/clothing against dark backgrounds.',
+      'Use larger, cleaner soft sources (wide side-wall bounce, window, or window-propped 60 cm diffuser) so specular gradients stay broad and luminous.',
+      'Keep subtle separation on the wall behind the head using inverse-square distance or a quiet background lift.',
       'Expose carefully for highlight sheen without blowing hotspots; oil-control blotting helps manage small specular spikes.',
     ],
     avoidActions: [
       'Tiny bare hard sources creating sharp white pinhole dots on forehead and cheeks.',
-      'Dim muddy ambient-dominated bounce without a dedicated rim.',
+      'Dim muddy ambient-dominated bounce without crisp specular direction.',
     ],
-    linkedSetupIds: ['two-key-rim', 'window-reflector', 'one-butterfly-paramount'],
+    linkedSetupIds: ['window-diffused-sun', 'bounce-side-wall', 'one-butterfly-paramount'],
     quickTip: 'Shape the shape of the specular reflection: big smooth light close by paints gorgeous golden/bronze form.',
   },
   {
@@ -183,12 +183,12 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     opticalCause: 'Hairless scalp reflects top-down lights directly toward the camera lens as a bright distracting hotspot that outshines the eyes.',
     recommendedAdjustments: [
       'Keep key elevation lower or feather the light slightly in front of the face so the top of the head falls off darker.',
-      'Flag overhead spill off the scalp using a dark card or AK-R14 barn doors angled down.',
-      'Avoid pointing hair/rim strobes straight down onto the crown — position lower behind the shoulders.',
+      'Flag overhead spill off the scalp using AK-R14 barn doors angled down.',
+      'Avoid steep ceiling bounce right over the crown.',
     ],
     avoidActions: [
       'Overhead ceiling bounce directly above the subject.',
-      'High bright rim light positioned above head height.',
+      'Steep overhead grids directly above head height.',
     ],
     linkedSetupIds: ['bounce-side-wall', 'one-loop', 'one-split'],
     quickTip: 'Lower the key light slightly and keep the top of the skull out of the specular hotspot zone.',

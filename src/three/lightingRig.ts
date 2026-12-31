@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { MODIFIERS } from '../data/gear';
-import type { SceneConfig } from '../types/lighting';
+import type { ModifierId, SceneConfig } from '../types/lighting';
 import type { LightTelemetry, SceneEvaluation } from '../types/physics';
 
 let rectAreaInitialized = false;
@@ -16,9 +16,21 @@ interface LightRigChannel {
   spot: THREE.SpotLight;
   rect: THREE.RectAreaLight;
   housing: THREE.Group;
-  emitter: THREE.Mesh;
-  emitterMat: THREE.MeshBasicMaterial;
-  rimMesh: THREE.Mesh;
+  compactBody: THREE.Mesh;
+  compactEmitter: THREE.Mesh;
+  compactEmitterMat: THREE.MeshBasicMaterial;
+  domeCap: THREE.Mesh;
+  bounceCard: THREE.Mesh;
+  snootTube: THREE.Mesh;
+  gridBezel: THREE.Mesh;
+  diffuserGroup: THREE.Group;
+  diffuserScrim: THREE.Mesh;
+  diffuserMat: THREE.MeshBasicMaterial;
+  diffuserHoop: THREE.Mesh;
+  softboxGroup: THREE.Group;
+  softboxCone: THREE.Mesh;
+  softboxBaffle: THREE.Mesh;
+  softboxBaffleMat: THREE.MeshBasicMaterial;
   patchMesh: THREE.Mesh;
   patchMat: THREE.MeshBasicMaterial;
   standGroup: THREE.Group;
@@ -30,6 +42,19 @@ export interface LightingRigHandle {
   group: THREE.Group;
   update: (sceneCfg: SceneConfig, evalRes: SceneEvaluation, showOverlays: boolean) => void;
   dispose: () => void;
+}
+
+function classifyModifier(mod: ModifierId): 'compact' | 'diffuser' | 'softbox' {
+  if (mod === 'round-diffuser-60' || mod === 'round-diffuser-80') return 'diffuser';
+  if (
+    mod === 'octabox-90' ||
+    mod === 'softbox-grid-80' ||
+    mod === 'umbrella-shoot-105' ||
+    mod === 'umbrella-bounce-105'
+  ) {
+    return 'softbox';
+  }
+  return 'compact';
 }
 
 export function createLightingRig(isMobile: boolean): LightingRigHandle {
@@ -45,6 +70,28 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     roughness: 0.45,
     metalness: 0.68,
   });
+  const silverHoopMat = new THREE.MeshStandardMaterial({
+    color: 0x9ea2aa,
+    roughness: 0.36,
+    metalness: 0.72,
+  });
+  const softboxFabricMat = new THREE.MeshStandardMaterial({
+    color: 0x1a1a1f,
+    roughness: 0.9,
+    metalness: 0.05,
+    side: THREE.DoubleSide,
+  });
+  const domeMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f4f6,
+    roughness: 0.25,
+    transparent: true,
+    opacity: 0.78,
+  });
+  const cardMat = new THREE.MeshStandardMaterial({
+    color: 0xededf0,
+    roughness: 0.7,
+    side: THREE.DoubleSide,
+  });
   const propMat = new THREE.MeshStandardMaterial({
     color: 0x202024,
     roughness: 0.78,
@@ -52,9 +99,20 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   });
 
   const sharedBox = new THREE.BoxGeometry(1, 1, 1);
-  const sharedCyl = new THREE.CylinderGeometry(1, 1, 1, 16);
-  const sharedDisc = new THREE.CircleGeometry(0.5, 32);
-  const sharedRim = new THREE.TorusGeometry(0.5, 0.022, 10, 48);
+  const sharedCyl = new THREE.CylinderGeometry(1, 1, 1, 20);
+  const sharedDisc = new THREE.CircleGeometry(0.5, 40);
+  const sharedRim = new THREE.TorusGeometry(0.5, 0.015, 10, 48);
+  const sharedDome = new THREE.SphereGeometry(0.052, 20, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+  sharedDome.rotateX(Math.PI / 2);
+  const sharedCard = new THREE.PlaneGeometry(0.095, 0.12);
+  const sharedSnoot = new THREE.CylinderGeometry(0.032, 0.044, 0.11, 20, 1, true);
+  sharedSnoot.rotateX(Math.PI / 2);
+  const sharedBezel = new THREE.CylinderGeometry(0.046, 0.046, 0.032, 20, 1, true);
+  sharedBezel.rotateX(Math.PI / 2);
+  const sharedHeadCyl = new THREE.CylinderGeometry(0.042, 0.042, 0.095, 24);
+  sharedHeadCyl.rotateX(Math.PI / 2);
+  const sharedSoftboxCone = new THREE.CylinderGeometry(0.06, 0.5, 0.36, 16, 1, true);
+  sharedSoftboxCone.rotateX(Math.PI / 2);
 
   function buildChannel(idx: number): LightRigChannel {
     const spot = new THREE.SpotLight(0xffffff, 0, 12, Math.PI / 3, 0.55, 2);
@@ -71,28 +129,82 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     const rect = new THREE.RectAreaLight(0xffffff, 0, 0.6, 0.6);
     group.add(rect);
 
-    // Modifier visual housing + luminous emitter face (local +Z faces subject)
     const housing = new THREE.Group();
-    const body = new THREE.Mesh(sharedBox, darkMetalMat);
-    body.scale.set(0.085, 0.085, 0.11);
-    body.position.set(0, 0, -0.065);
-    housing.add(body);
 
-    const emitterMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-    const emitter = new THREE.Mesh(sharedDisc, emitterMat);
-    emitter.position.set(0, 0, 0.005);
-    housing.add(emitter);
+    // 1. Sleek compact round strobe head (V1 Mid / iT32 / AK-R1)
+    const compactBody = new THREE.Mesh(sharedHeadCyl, darkMetalMat);
+    compactBody.position.set(0, 0, -0.048);
+    housing.add(compactBody);
 
-    const rimMesh = new THREE.Mesh(sharedRim, darkMetalMat);
-    rimMesh.position.set(0, 0, 0.004);
-    housing.add(rimMesh);
+    const compactEmitterMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const compactEmitter = new THREE.Mesh(sharedDisc, compactEmitterMat);
+    compactEmitter.scale.set(0.082, 0.082, 1);
+    compactEmitter.position.set(0, 0, 0.002);
+    housing.add(compactEmitter);
+
+    const domeCap = new THREE.Mesh(sharedDome, domeMat);
+    domeCap.position.set(0, 0, 0.002);
+    domeCap.visible = false;
+    housing.add(domeCap);
+
+    const bounceCard = new THREE.Mesh(sharedCard, cardMat);
+    bounceCard.position.set(0, 0.088, -0.015);
+    bounceCard.rotation.x = -0.25;
+    bounceCard.visible = false;
+    housing.add(bounceCard);
+
+    const snootTube = new THREE.Mesh(sharedSnoot, darkMetalMat);
+    snootTube.position.set(0, 0, 0.055);
+    snootTube.visible = false;
+    housing.add(snootTube);
+
+    const gridBezel = new THREE.Mesh(sharedBezel, darkMetalMat);
+    gridBezel.position.set(0, 0, 0.016);
+    gridBezel.visible = false;
+    housing.add(gridBezel);
+
+    // 2. Shoot-through round diffuser (semi-translucent frosted scrim + thin silver hoop, flash behind!)
+    const diffuserGroup = new THREE.Group();
+    const diffuserMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.30,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const diffuserScrim = new THREE.Mesh(sharedDisc, diffuserMat);
+    diffuserScrim.position.set(0, 0, 0.004);
+    diffuserScrim.renderOrder = 2;
+    const diffuserHoop = new THREE.Mesh(sharedRim, silverHoopMat);
+    diffuserHoop.position.set(0, 0, 0.004);
+    diffuserGroup.add(diffuserScrim, diffuserHoop);
+    diffuserGroup.visible = false;
+    housing.add(diffuserGroup);
+
+    // 3. True enclosed Softbox / Octabox / Umbrella (dark fabric cone + luminous front baffle)
+    const softboxGroup = new THREE.Group();
+    const softboxCone = new THREE.Mesh(sharedSoftboxCone, softboxFabricMat);
+    softboxCone.position.set(0, 0, -0.18);
+    const softboxBaffleMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.52,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const softboxBaffle = new THREE.Mesh(sharedDisc, softboxBaffleMat);
+    softboxBaffle.position.set(0, 0, 0.004);
+    softboxGroup.add(softboxCone, softboxBaffle);
+    softboxGroup.visible = false;
+    housing.add(softboxGroup);
+
     group.add(housing);
 
     // Virtual bounce patch glowing disc placed on wall/ceiling
     const patchMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.34,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
@@ -130,7 +242,31 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     floorBase.visible = false;
     group.add(floorBase);
 
-    return { spot, rect, housing, emitter, emitterMat, rimMesh, patchMesh, patchMat, standGroup, shelfProp, floorBase };
+    return {
+      spot,
+      rect,
+      housing,
+      compactBody,
+      compactEmitter,
+      compactEmitterMat,
+      domeCap,
+      bounceCard,
+      snootTube,
+      gridBezel,
+      diffuserGroup,
+      diffuserScrim,
+      diffuserMat,
+      diffuserHoop,
+      softboxGroup,
+      softboxCone,
+      softboxBaffle,
+      softboxBaffleMat,
+      patchMesh,
+      patchMat,
+      standGroup,
+      shelfProp,
+      floorBase,
+    };
   }
 
   const channels = [buildChannel(0), buildChannel(1)];
@@ -189,19 +325,19 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
 
     const srcCfg = sceneCfg.lights.find((x) => x.id === lt.lightId);
     const modSpec = MODIFIERS[lt.modifier];
+    const kind = classifyModifier(lt.modifier);
     const color = new THREE.Color(lt.colorHex);
     const evMult = Math.pow(2, lt.powerOffsetEv);
     const dist = Math.max(0.35, lt.effectiveDistanceM);
     const srcPos = new THREE.Vector3(lt.sourcePos.x, lt.sourcePos.y, lt.sourcePos.z);
     const effPos = new THREE.Vector3(lt.effectivePos.x, lt.effectivePos.y, lt.effectivePos.z);
 
-    // Light calibration tuned for ACES Filmic exposure=1.0 with physical inverse-square decay.
-    const roleBoost = lt.role === 'background' ? 1.5 : lt.role === 'rim' ? 1.15 : 1.0;
-    const spotTargetPos = lt.role === 'background'
-      ? new THREE.Vector3(0, headPos.y, -sceneCfg.room.subjectToBackWallM)
-      : headPos.clone();
+    const roleBoost = lt.role === 'background' ? 1.45 : lt.role === 'rim' ? 1.1 : 1.0;
+    const spotTargetPos =
+      lt.role === 'background'
+        ? new THREE.Vector3(0, headPos.y, -sceneCfg.room.subjectToBackWallM)
+        : headPos.clone();
 
-    // Compute subtle feather target shift perpendicular to source->head vector
     if (srcCfg && Math.abs(srcCfg.featherDeg) > 0.5 && lt.role !== 'background' && !lt.bounce) {
       const featherRad = (srcCfg.featherDeg * Math.PI) / 180;
       spotTargetPos.x += Math.sin(featherRad) * 0.45 * Math.sign(srcPos.x || 1);
@@ -211,28 +347,29 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     ch.spot.position.copy(effPos);
     ch.spot.target.position.copy(spotTargetPos);
     ch.spot.color.copy(color);
-    // Keep subject illumination visually readable around 1.0x key even as distance changes subtly,
-    // while accurately darkening the background wall when moving closer!
+    ch.spot.castShadow = lt.role !== 'fill';
     ch.spot.intensity = (lt.bounce ? 3.8 : 4.6) * dist * dist * 0.54 * evMult * roleBoost;
-    // Scale cone angle based on modifier spill
+
     const coneRad = modSpec.beamHalfAngleDeg
       ? Math.min(Math.PI / 2.05, Math.max(0.24, (modSpec.beamHalfAngleDeg * 1.45 * Math.PI) / 180))
       : Math.PI / 3;
     ch.spot.angle = lt.bounce ? Math.PI / 2.2 : coneRad;
     ch.spot.penumbra = lt.bounce ? 0.92 : Math.min(0.95, 0.2 + lt.apparentAngleDeg / 75);
-    // Softness-coupled shadow radius (real angular size drives penumbra width!)
     ch.spot.shadow.radius = Math.max(1.2, Math.min(12, lt.apparentAngleDeg / 4.2));
 
-    // Area light for genuine catchlights & specular wrap
     const rectSize = Math.max(0.08, Math.min(2.4, lt.effectiveDiameterM));
     ch.rect.position.copy(effPos);
     ch.rect.width = rectSize;
     ch.rect.height = rectSize * (lt.bounce ? 0.85 : 1.0);
     ch.rect.color.copy(color);
-    ch.rect.intensity = (lt.bounce ? 1.4 : 2.0) * Math.min(3.0, Math.pow(0.85 / Math.max(0.12, rectSize), 0.7)) * evMult * (lt.role === 'background' ? 0.5 : 1.0);
+    ch.rect.intensity =
+      (lt.bounce ? 1.4 : 2.0) *
+      Math.min(3.0, Math.pow(0.85 / Math.max(0.12, rectSize), 0.7)) *
+      evMult *
+      (lt.role === 'background' ? 0.5 : 1.0);
     ch.rect.lookAt(spotTargetPos);
 
-    // Physical flash/modifier visual silhouette
+    // Distinct 3D modifier silhouettes
     ch.housing.visible = showOverlays;
     ch.housing.position.copy(srcPos);
     if (lt.bounce) {
@@ -240,11 +377,52 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     } else {
       ch.housing.lookAt(spotTargetPos);
     }
+
     const visualDiam = Math.max(0.1, Math.min(1.05, modSpec.diameterM));
-    ch.emitter.scale.set(visualDiam, visualDiam, 1);
-    ch.emitterMat.color.copy(color);
-    ch.rimMesh.scale.set(visualDiam, visualDiam, 1);
-    ch.rimMesh.visible = visualDiam > 0.25;
+    ch.compactEmitterMat.color.copy(color);
+
+    if (kind === 'diffuser' && !lt.bounce) {
+      ch.compactBody.visible = true;
+      ch.compactBody.position.set(0, 0, -0.24);
+      ch.compactEmitter.visible = true;
+      ch.compactEmitter.position.set(0, 0, -0.19);
+      ch.domeCap.visible = false;
+      ch.bounceCard.visible = false;
+      ch.snootTube.visible = false;
+      ch.gridBezel.visible = false;
+
+      ch.diffuserGroup.visible = true;
+      ch.diffuserScrim.scale.set(visualDiam, visualDiam, 1);
+      ch.diffuserHoop.scale.set(visualDiam, visualDiam, 1);
+      ch.diffuserMat.color.copy(color);
+
+      ch.softboxGroup.visible = false;
+    } else if (kind === 'softbox' && !lt.bounce) {
+      ch.compactBody.visible = false;
+      ch.compactEmitter.visible = false;
+      ch.domeCap.visible = false;
+      ch.bounceCard.visible = false;
+      ch.snootTube.visible = false;
+      ch.gridBezel.visible = false;
+      ch.diffuserGroup.visible = false;
+
+      ch.softboxGroup.visible = true;
+      ch.softboxCone.scale.set(visualDiam, visualDiam, 1);
+      ch.softboxBaffle.scale.set(visualDiam, visualDiam, 1);
+      ch.softboxBaffleMat.color.copy(color);
+    } else {
+      // Compact strobe / AK-R1 magnetic modifier
+      ch.compactBody.visible = true;
+      ch.compactBody.position.set(0, 0, -0.048);
+      ch.compactEmitter.visible = true;
+      ch.compactEmitter.position.set(0, 0, 0.002);
+      ch.domeCap.visible = lt.modifier === 'ak-r11-dome';
+      ch.bounceCard.visible = lt.modifier === 'ak-r12-bounce-card';
+      ch.snootTube.visible = lt.modifier === 'ak-r1-snoot';
+      ch.gridBezel.visible = lt.modifier === 'ak-r15-grid-30' || lt.modifier === 'ak-r14-barn-doors';
+      ch.diffuserGroup.visible = false;
+      ch.softboxGroup.visible = false;
+    }
 
     // Virtual bounce patch on wall/ceiling
     if (lt.bounce && showOverlays) {
@@ -263,7 +441,6 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       ch.patchMesh.visible = false;
     }
 
-    // Mount visualization (stand vs shelf/table prop vs floor vs on-camera)
     const mount = srcCfg?.mount ?? 'stand';
     ch.standGroup.visible = showOverlays && mount === 'stand';
     ch.shelfProp.visible = showOverlays && mount === 'shelf-table';
@@ -291,7 +468,6 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       updateChannel(ch, evalRes.lights[idx], sceneCfg, headPos, showOverlays);
     });
 
-    // Window update
     if (evalRes.window?.enabled) {
       const w = sceneCfg.window;
       const wp = evalRes.window.centerPos;
@@ -331,7 +507,6 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       winPane.visible = false;
     }
 
-    // Radiosity-driven room bounce fill proxies (visibly tints shadow side!)
     const sf = evalRes.radiosity.surfaceFills;
     const room = sceneCfg.room;
     const halfW = room.widthM / 2;
@@ -360,23 +535,34 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
 
     hemi.color.set(sf.ceiling.color);
     hemi.groundColor.set(sf.floor.color);
-    // Keep neutral studio dramatic while preserving clean gallery sculpture readability
     hemi.intensity = 0.14 + Math.min(0.28, (room.wallAlbedo + room.ceilingAlbedo) * 0.14);
   };
 
   const dispose = () => {
     darkMetalMat.dispose();
+    silverHoopMat.dispose();
+    softboxFabricMat.dispose();
+    domeMat.dispose();
+    cardMat.dispose();
     propMat.dispose();
     sharedBox.dispose();
     sharedCyl.dispose();
     sharedDisc.dispose();
     sharedRim.dispose();
+    sharedDome.dispose();
+    sharedCard.dispose();
+    sharedSnoot.dispose();
+    sharedBezel.dispose();
+    sharedHeadCyl.dispose();
+    sharedSoftboxCone.dispose();
     winPane.geometry.dispose();
     winPaneMat.dispose();
     winFrame.geometry.dispose();
     (winFrame.material as THREE.Material).dispose();
     channels.forEach((ch) => {
-      ch.emitterMat.dispose();
+      ch.compactEmitterMat.dispose();
+      ch.diffuserMat.dispose();
+      ch.softboxBaffleMat.dispose();
       ch.patchMat.dispose();
     });
   };

@@ -14,6 +14,7 @@ export interface UserKit {
   standCount: number;
   standMaxHeightM: number;
   ownedModifiers: ModifierId[];
+  hasDiffuserMount: boolean;
   hasReflectorBoard: boolean;
   lensesMm: number[];
   defaultAperture: number;

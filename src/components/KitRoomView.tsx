@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Check, ChevronDown, Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
-import { MODIFIER_LIST, STROBE_UNIT_LIST } from '../data/gear';
+import { MODIFIER_LIST } from '../data/gear';
 import { getRoomDisplayName } from '../data/localize';
 import { hexToAlbedo } from '../data/rooms';
 import type { ModifierId, RoomConfig, StrobeUnitId, WallClutter } from '../types/lighting';
@@ -9,6 +9,87 @@ import type { CustomPreset, Locale } from '../types/user';
 
 interface KitRoomViewProps {
   onNavigateStudio: () => void;
+}
+
+function ChipGroup<T extends string | number>({
+  label,
+  value,
+  options,
+  mono = false,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: Array<{ value: T; label: string }>;
+  mono?: boolean;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div>
+      <div className="font-mono-tech mb-2 text-[11px] uppercase tracking-[0.06em] text-[#6E6E73]">
+        {label}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((opt) => {
+          const active = value === opt.value;
+          return (
+            <button
+              key={String(opt.value)}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(opt.value)}
+              className={`min-h-[38px] rounded-[8px] border px-3 text-[12.5px] font-medium transition-colors ${
+                mono ? 'font-mono-tech' : ''
+              } ${
+                active
+                  ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
+                  : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#A1A1A6] hover:text-[#F5F5F7]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ToggleRow({
+  label,
+  hint,
+  on,
+  onToggle,
+  onText,
+  offText,
+}: {
+  label: string;
+  hint?: string;
+  on: boolean;
+  onToggle: () => void;
+  onText: string;
+  offText: string;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-3">
+      <div className="min-w-0 flex-1">
+        <div className="text-[13.5px] font-medium text-[#F5F5F7]">{label}</div>
+        {hint ? <p className="mt-0.5 text-[12px] leading-snug text-[#6E6E73]">{hint}</p> : null}
+      </div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={on}
+        className={`font-mono-tech h-[32px] shrink-0 rounded-[8px] border px-3 text-[11.5px] font-medium transition-colors ${
+          on
+            ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
+            : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#6E6E73] hover:text-[#A1A1A6]'
+        }`}
+      >
+        {on ? onText : offText}
+      </button>
+    </div>
+  );
 }
 
 export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
@@ -32,6 +113,8 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [newRoomName, setNewRoomName] = useState('');
+  const [modsOpen, setModsOpen] = useState(false);
+  const [roomEditOpen, setRoomEditOpen] = useState(false);
 
   const toggleModifier = (id: ModifierId) => {
     updateKit((prev) => {
@@ -69,6 +152,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
     } catch {
       showToast(t.toasts.parseError);
     }
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const createRoom = () => {
@@ -81,6 +165,20 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
   const locales: Array<{ id: Locale; label: string }> = [
     { id: 'en', label: 'EN' },
     { id: 'hu', label: 'HU' },
+  ];
+
+  const primaryOptions: Array<{ value: StrobeUnitId; label: string }> = [
+    { value: 'godox-v1-mid', label: 'V1 Mid' },
+    { value: 'godox-it32', label: 'iT32' },
+    { value: 'studio-200ws', label: '200 Ws' },
+    { value: 'studio-400ws', label: '400 Ws' },
+  ];
+
+  const secondaryOptions: Array<{ value: string; label: string }> = [
+    { value: 'none', label: t.kit.none },
+    { value: 'godox-it32', label: 'iT32' },
+    { value: 'godox-v1-mid', label: 'V1 Mid' },
+    { value: 'studio-200ws', label: '200 Ws' },
   ];
 
   return (
@@ -97,7 +195,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
           <button
             type="button"
             onClick={resetKit}
-            className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[#2C2C2E] px-2.5 text-[12px] text-[#A1A1A6] hover:text-[#F5F5F7]"
+            className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[12px] text-[#A1A1A6] hover:text-[#F5F5F7]"
           >
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
             {t.kit.resetKit}
@@ -106,190 +204,162 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
       </header>
 
       <main className="mx-auto max-w-2xl divide-y divide-[#1C1C1E]">
-        {/* Section 1: Language */}
-        <section className="flex items-center justify-between gap-4 px-4 py-5">
+        {/* Section 1: Gear & Mounting */}
+        <section className="flex flex-col gap-5 px-4 py-5">
+          <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[#F5F5F7]">
+            {t.kit.gearTitle}
+          </h2>
+
+          <ChipGroup<StrobeUnitId>
+            label={t.kit.primaryStrobe}
+            value={state.kit.primaryStrobe}
+            options={primaryOptions}
+            onChange={(primaryStrobe) => updateKit((prev) => ({ ...prev, primaryStrobe }))}
+          />
+
+          <ChipGroup<string>
+            label={t.kit.secondaryStrobe}
+            value={state.kit.secondaryStrobe ?? 'none'}
+            options={secondaryOptions}
+            onChange={(val) =>
+              updateKit((prev) => ({
+                ...prev,
+                secondaryStrobe: val === 'none' ? null : (val as StrobeUnitId),
+              }))
+            }
+          />
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <ChipGroup<number>
+              label={t.kit.stands}
+              value={state.kit.standCount}
+              mono
+              options={[0, 1, 2, 3].map((n) => ({ value: n, label: t.kit.standOption(n) }))}
+              onChange={(standCount) => updateKit((prev) => ({ ...prev, standCount }))}
+            />
+            <ChipGroup<number>
+              label={t.kit.maxHeight}
+              value={state.kit.standMaxHeightM}
+              mono
+              options={[1.8, 2.0, 2.2, 2.6, 3.0].map((h) => ({
+                value: h,
+                label: `${h.toFixed(1)}m`,
+              }))}
+              onChange={(standMaxHeightM) => updateKit((prev) => ({ ...prev, standMaxHeightM }))}
+            />
+          </div>
+
+          <ChipGroup<number>
+            label={t.kit.baseAperture}
+            value={state.kit.defaultAperture}
+            mono
+            options={[2.0, 2.8, 4.0, 5.6, 8.0].map((f) => ({ value: f, label: `f/${f}` }))}
+            onChange={(defaultAperture) => updateKit((prev) => ({ ...prev, defaultAperture }))}
+          />
+
           <div>
-            <h2 className="text-[14px] font-medium text-[#F5F5F7]">{t.kit.langTitle}</h2>
-            <p className="mt-0.5 text-[12.5px] text-[#6E6E73]">{t.kit.langDesc}</p>
-          </div>
-          <div className="flex shrink-0 overflow-hidden rounded-[8px] border border-[#2C2C2E]">
-            {locales.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                onClick={() => setLocale(l.id)}
-                className={`font-mono-tech h-[36px] px-3.5 text-[12px] font-medium transition-colors ${
-                  locale === l.id
-                    ? 'bg-[#F5F5F7] text-[#000000]'
-                    : 'bg-[#0A0A0C] text-[#A1A1A6] hover:text-[#F5F5F7]'
-                }`}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Section 2: Owned Gear */}
-        <section className="space-y-4 px-4 py-5">
-          <h2 className="text-[14px] font-medium text-[#F5F5F7]">{t.kit.gearTitle}</h2>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.primaryStrobe}</span>
-              <select
-                value={state.kit.primaryStrobe}
-                onChange={(e) => updateKit((prev) => ({ ...prev, primaryStrobe: e.target.value as StrobeUnitId }))}
-                className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              >
-                {STROBE_UNIT_LIST.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.shortName} ({u.wattSeconds} Ws)
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.secondaryStrobe}</span>
-              <select
-                value={state.kit.secondaryStrobe ?? 'none'}
-                onChange={(e) =>
-                  updateKit((prev) => ({
-                    ...prev,
-                    secondaryStrobe: e.target.value === 'none' ? null : (e.target.value as StrobeUnitId),
-                  }))
-                }
-                className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              >
-                <option value="none">{t.kit.none}</option>
-                {STROBE_UNIT_LIST.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.shortName} ({u.wattSeconds} Ws)
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ChipGroup<string>
+              label={t.kit.diffuserMountTitle}
+              value={state.kit.hasDiffuserMount ? 'stand' : 'handheld'}
+              options={[
+                { value: 'handheld', label: t.kit.diffuserMountHandheld },
+                { value: 'stand', label: t.kit.diffuserMountStand },
+              ]}
+              onChange={(mode) =>
+                updateKit((prev) => ({ ...prev, hasDiffuserMount: mode === 'stand' }))
+              }
+            />
+            <p className="mt-2 text-[12px] leading-snug text-[#6E6E73]">
+              {t.kit.diffuserMountHint}
+            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.stands}</span>
-              <select
-                value={state.kit.standCount}
-                onChange={(e) => updateKit((prev) => ({ ...prev, standCount: Number(e.target.value) }))}
-                className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              >
-                {[0, 1, 2, 3].map((n) => (
-                  <option key={n} value={n}>
-                    {t.kit.standOption(n)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.maxHeight}</span>
-              <select
-                value={state.kit.standMaxHeightM}
-                onChange={(e) => updateKit((prev) => ({ ...prev, standMaxHeightM: Number(e.target.value) }))}
-                className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              >
-                {[1.8, 2.0, 2.2, 2.6, 3.0].map((h) => (
-                  <option key={h} value={h}>
-                    {h.toFixed(1)} m
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="col-span-2 block sm:col-span-1">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.baseAperture}</span>
-              <select
-                value={state.kit.defaultAperture}
-                onChange={(e) => updateKit((prev) => ({ ...prev, defaultAperture: Number(e.target.value) }))}
-                className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              >
-                {[2.0, 2.8, 4.0, 5.6, 8.0].map((f) => (
-                  <option key={f} value={f}>
-                    f/{f}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="divide-y divide-[#1C1C1E] border-t border-[#1C1C1E] pt-1">
+            <div className="font-mono-tech pb-1 pt-3 text-[11px] uppercase tracking-[0.06em] text-[#6E6E73]">
+              {t.kit.accessoriesTitle}
+            </div>
+            <ToggleRow
+              label={t.kit.akR1Label}
+              on={state.kit.hasAkR1Kit}
+              onToggle={() => updateKit((prev) => ({ ...prev, hasAkR1Kit: !prev.hasAkR1Kit }))}
+              onText={t.studio.on}
+              offText={t.studio.off}
+            />
+            <ToggleRow
+              label={t.kit.gelsLabel}
+              on={state.kit.hasColorGels}
+              onToggle={() => updateKit((prev) => ({ ...prev, hasColorGels: !prev.hasColorGels }))}
+              onText={t.studio.on}
+              offText={t.studio.off}
+            />
+            <ToggleRow
+              label={t.kit.triggerLabel}
+              on={state.kit.hasX5WirelessTrigger}
+              onToggle={() =>
+                updateKit((prev) => ({
+                  ...prev,
+                  hasX5WirelessTrigger: !prev.hasX5WirelessTrigger,
+                }))
+              }
+              onText={t.studio.on}
+              offText={t.studio.off}
+            />
+            <ToggleRow
+              label={t.kit.reflectorLabel}
+              hint={t.kit.reflectorHint}
+              on={state.kit.hasReflectorBoard}
+              onToggle={() =>
+                updateKit((prev) => ({ ...prev, hasReflectorBoard: !prev.hasReflectorBoard }))
+              }
+              onText={t.studio.on}
+              offText={t.studio.off}
+            />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { key: 'hasAkR1Kit', label: t.kit.akR1Label },
-                { key: 'hasColorGels', label: t.kit.gelsLabel },
-                { key: 'hasX5WirelessTrigger', label: t.kit.triggerLabel },
-              ] as const
-            ).map((item) => {
-              const on = state.kit[item.key];
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => updateKit((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
-                  className={`h-[34px] rounded-full border px-3.5 text-[12.5px] font-medium ${
-                    on
-                      ? 'border-[#5CC994] bg-[#102119] text-[#5CC994]'
-                      : 'border-[#2C2C2E] bg-transparent text-[#6E6E73]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="border-t border-[#1C1C1E] pt-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="text-[13.5px] font-medium text-[#F5F5F7]">{t.kit.reflectorLabel}</span>
-                <p className="mt-0.5 text-[12.5px] text-[#6E6E73]">{t.kit.reflectorHint}</p>
+          {/* Collapsible Owned Modifiers */}
+          <div className="border-t border-[#1C1C1E] pt-3">
+            <button
+              type="button"
+              onClick={() => setModsOpen((v) => !v)}
+              aria-expanded={modsOpen}
+              className="flex w-full items-center justify-between py-1 text-left text-[13px] font-medium text-[#A1A1A6] hover:text-[#F5F5F7]"
+            >
+              <span>{t.kit.modifiersTitle(state.kit.ownedModifiers.length)}</span>
+              <ChevronDown
+                className={`h-4 w-4 text-[#6E6E73] transition-transform ${modsOpen ? 'rotate-180' : ''}`}
+                strokeWidth={1.5}
+              />
+            </button>
+            {modsOpen ? (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {MODIFIER_LIST.map((m) => {
+                  const owned = state.kit.ownedModifiers.includes(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => toggleModifier(m.id)}
+                      className={`min-h-[34px] rounded-[8px] border px-2.5 text-[12px] font-medium transition-colors ${
+                        owned
+                          ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
+                          : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#6E6E73] hover:text-[#A1A1A6]'
+                      }`}
+                    >
+                      {t.modifierLabels[m.id]}
+                    </button>
+                  );
+                })}
               </div>
-              <button
-                type="button"
-                onClick={() => updateKit((prev) => ({ ...prev, hasReflectorBoard: !prev.hasReflectorBoard }))}
-                className={`h-[32px] shrink-0 rounded-full border px-3.5 text-[12px] font-medium ${
-                  state.kit.hasReflectorBoard
-                    ? 'border-[#5CC994] bg-[#102119] text-[#5CC994]'
-                    : 'border-[#2C2C2E] bg-transparent text-[#6E6E73]'
-                }`}
-              >
-                {state.kit.hasReflectorBoard ? t.studio.on : t.studio.off}
-              </button>
-            </div>
-          </div>
-
-          <div className="border-t border-[#1C1C1E] pt-4">
-            <span className="mb-2.5 block text-[12px] text-[#6E6E73]">{t.kit.modifiersTitle}</span>
-            <div className="flex flex-wrap gap-1.5">
-              {MODIFIER_LIST.map((m) => {
-                const owned = state.kit.ownedModifiers.includes(m.id);
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => toggleModifier(m.id)}
-                    className={`rounded-full border px-3 py-1 text-[12px] ${
-                      owned
-                        ? 'border-[#F5F5F7] bg-[#1C1C1E] text-[#F5F5F7]'
-                        : 'border-[#1C1C1E] bg-transparent text-[#6E6E73]'
-                    }`}
-                  >
-                    {t.modifierLabels[m.id]}
-                  </button>
-                );
-              })}
-            </div>
+            ) : null}
           </div>
         </section>
 
-        {/* Section 3: Rooms */}
-        <section className="space-y-4 px-4 py-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[14px] font-medium text-[#F5F5F7]">{t.kit.roomsTitle}</h2>
+        {/* Section 2: Rooms */}
+        <section className="flex flex-col gap-3.5 px-4 py-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[#F5F5F7]">
+              {t.kit.roomsTitle}
+            </h2>
             {state.rooms.length > 1 ? (
               <button
                 type="button"
@@ -302,130 +372,188 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
             ) : null}
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {state.rooms.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setActiveRoomId(r.id)}
-                className={`h-[32px] rounded-full border px-3 text-[12px] font-medium ${
-                  r.id === activeRoom.id
-                    ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
-                    : 'border-[#2C2C2E] bg-transparent text-[#A1A1A6]'
-                }`}
-              >
-                {getRoomDisplayName(r, locale)}
-              </button>
-            ))}
+          <div className="divide-y divide-[#1C1C1E] overflow-hidden rounded-[8px] border border-[#1C1C1E]">
+            {state.rooms.map((r) => {
+              const active = r.id === activeRoom.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setActiveRoomId(r.id)}
+                  className={`flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors ${
+                    active ? 'bg-[#0C0C10]' : 'bg-[#000000] hover:bg-[#08080A]'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-[13.5px] font-medium text-[#F5F5F7]">
+                      {getRoomDisplayName(r, locale)}
+                    </div>
+                    <div className="font-mono-tech mt-0.5 text-[11px] text-[#6E6E73]">
+                      {r.widthM.toFixed(1)} × {r.lengthM.toFixed(1)} × {r.heightM.toFixed(1)} m ·{' '}
+                      {t.clutterLabels[r.wallClutter]}
+                    </div>
+                  </div>
+                  {active ? (
+                    <Check className="h-4 w-4 shrink-0 text-[#F5F5F7]" strokeWidth={2} />
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.width}</span>
-              <input
-                type="number"
-                step="0.1"
-                min="2"
-                max="10"
-                value={activeRoom.widthM}
-                onChange={(e) => updateRoom({ ...activeRoom, widthM: Math.max(2, Number(e.target.value) || 3) })}
-                className="font-mono-tech h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.length}</span>
-              <input
-                type="number"
-                step="0.1"
-                min="2.5"
-                max="12"
-                value={activeRoom.lengthM}
-                onChange={(e) => updateRoom({ ...activeRoom, lengthM: Math.max(2.5, Number(e.target.value) || 4) })}
-                className="font-mono-tech h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.ceiling}</span>
-              <input
-                type="number"
-                step="0.1"
-                min="2.1"
-                max="5"
-                value={activeRoom.heightM}
-                onChange={(e) => updateRoom({ ...activeRoom, heightM: Math.max(2.1, Number(e.target.value) || 2.7) })}
-                className="font-mono-tech h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              />
-            </label>
-          </div>
+          <button
+            type="button"
+            onClick={() => setRoomEditOpen((v) => !v)}
+            aria-expanded={roomEditOpen}
+            className="flex w-full items-center justify-between pt-1 text-left text-[12.5px] font-medium text-[#A1A1A6] hover:text-[#F5F5F7]"
+          >
+            <span>{t.kit.editActiveRoom}</span>
+            <ChevronDown
+              className={`h-4 w-4 text-[#6E6E73] transition-transform ${roomEditOpen ? 'rotate-180' : ''}`}
+              strokeWidth={1.5}
+            />
+          </button>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.wallColor}</span>
-              <input
-                type="color"
-                value={activeRoom.wallColor}
-                onChange={(e) =>
-                  updateRoom({ ...activeRoom, wallColor: e.target.value, wallAlbedo: hexToAlbedo(e.target.value) })
-                }
-                className="h-9 w-full cursor-pointer rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] p-0.5"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.ceilColor}</span>
-              <input
-                type="color"
-                value={activeRoom.ceilingColor}
-                onChange={(e) =>
-                  updateRoom({ ...activeRoom, ceilingColor: e.target.value, ceilingAlbedo: hexToAlbedo(e.target.value) })
-                }
-                className="h-9 w-full cursor-pointer rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] p-0.5"
-              />
-            </label>
-          </div>
+          {roomEditOpen ? (
+            <div className="space-y-3 pt-1">
+              <div className="grid grid-cols-3 gap-2.5">
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.width}</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="2"
+                    max="10"
+                    value={activeRoom.widthM}
+                    onChange={(e) =>
+                      updateRoom({
+                        ...activeRoom,
+                        widthM: Math.max(2, Number(e.target.value) || 3),
+                      })
+                    }
+                    className="font-mono-tech h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.length}</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="2.5"
+                    max="12"
+                    value={activeRoom.lengthM}
+                    onChange={(e) =>
+                      updateRoom({
+                        ...activeRoom,
+                        lengthM: Math.max(2.5, Number(e.target.value) || 4),
+                      })
+                    }
+                    className="font-mono-tech h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.ceiling}</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="2.1"
+                    max="5"
+                    value={activeRoom.heightM}
+                    onChange={(e) =>
+                      updateRoom({
+                        ...activeRoom,
+                        heightM: Math.max(2.1, Number(e.target.value) || 2.7),
+                      })
+                    }
+                    className="font-mono-tech h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
+                  />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.wallColor}</span>
+                  <input
+                    type="color"
+                    value={activeRoom.wallColor}
+                    onChange={(e) =>
+                      updateRoom({
+                        ...activeRoom,
+                        wallColor: e.target.value,
+                        wallAlbedo: hexToAlbedo(e.target.value),
+                      })
+                    }
+                    className="h-9 w-full cursor-pointer rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] p-0.5"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.ceilColor}</span>
+                  <input
+                    type="color"
+                    value={activeRoom.ceilingColor}
+                    onChange={(e) =>
+                      updateRoom({
+                        ...activeRoom,
+                        ceilingColor: e.target.value,
+                        ceilingAlbedo: hexToAlbedo(e.target.value),
+                      })
+                    }
+                    className="h-9 w-full cursor-pointer rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] p-0.5"
+                  />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                    {t.kit.wallSurface}
+                  </span>
+                  <select
+                    value={activeRoom.wallClutter}
+                    onChange={(e) =>
+                      updateRoom({ ...activeRoom, wallClutter: e.target.value as WallClutter })
+                    }
+                    className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
+                  >
+                    {(Object.keys(t.clutterLabels) as WallClutter[]).map((c) => (
+                      <option key={c} value={c}>
+                        {t.clutterLabels[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                    {t.kit.ceilSurface}
+                  </span>
+                  <select
+                    value={activeRoom.ceilingClutter}
+                    onChange={(e) =>
+                      updateRoom({ ...activeRoom, ceilingClutter: e.target.value as WallClutter })
+                    }
+                    className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
+                  >
+                    {(Object.keys(t.clutterLabels) as WallClutter[]).map((c) => (
+                      <option key={c} value={c}>
+                        {t.clutterLabels[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+          ) : null}
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.wallSurface}</span>
-              <select
-                value={activeRoom.wallClutter}
-                onChange={(e) => updateRoom({ ...activeRoom, wallClutter: e.target.value as WallClutter })}
-                className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              >
-                {(Object.keys(t.clutterLabels) as WallClutter[]).map((c) => (
-                  <option key={c} value={c}>
-                    {t.clutterLabels[c]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[12px] text-[#6E6E73]">{t.kit.ceilSurface}</span>
-              <select
-                value={activeRoom.ceilingClutter}
-                onChange={(e) => updateRoom({ ...activeRoom, ceilingClutter: e.target.value as WallClutter })}
-                className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[13px] text-[#F5F5F7]"
-              >
-                {(Object.keys(t.clutterLabels) as WallClutter[]).map((c) => (
-                  <option key={c} value={c}>
-                    {t.clutterLabels[c]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="flex gap-2">
+          <div className="flex gap-2 pt-1">
             <input
               type="text"
               value={newRoomName}
               onChange={(e) => setNewRoomName(e.target.value)}
               placeholder={t.kit.newRoomPlaceholder}
-              className="h-[38px] flex-1 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] text-[#F5F5F7] placeholder:text-[#6E6E73]"
+              className="h-[40px] flex-1 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] text-[#F5F5F7] placeholder:text-[#6E6E73]"
             />
             <button
               type="button"
               onClick={createRoom}
-              className="inline-flex h-[38px] shrink-0 items-center gap-1 rounded-[8px] bg-[#F5F5F7] px-3.5 text-[13px] font-medium text-[#000000]"
+              className="inline-flex h-[40px] shrink-0 items-center gap-1 rounded-[8px] bg-[#F5F5F7] px-3.5 text-[13px] font-medium text-[#000000]"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               {t.kit.add}
@@ -433,45 +561,44 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
           </div>
         </section>
 
-        {/* Section 4: Saved Custom Presets */}
-        <section className="space-y-4 px-4 py-5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-[14px] font-medium text-[#F5F5F7]">
-                {t.kit.presetsTitle(state.customPresets.length)}
-              </h2>
-              <p className="mt-0.5 text-[12.5px] text-[#6E6E73]">{t.kit.presetsDesc}</p>
-            </div>
-            <div className="flex gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json"
-                className="hidden"
-                onChange={(e) => handleImport(e.target.files?.[0])}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex h-[34px] items-center gap-1 rounded-[8px] border border-[#2C2C2E] px-2.5 text-[12px] text-[#F5F5F7]"
-              >
-                <Upload className="h-3.5 w-3.5" strokeWidth={1.5} />
-                {t.kit.importJson}
-              </button>
-              <button
-                type="button"
-                disabled={state.customPresets.length === 0}
-                onClick={handleExport}
-                className="inline-flex h-[34px] items-center gap-1 rounded-[8px] border border-[#2C2C2E] px-2.5 text-[12px] text-[#F5F5F7] disabled:opacity-40"
-              >
-                <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-                {t.kit.exportJson}
-              </button>
-            </div>
+        {/* Section 3: Saved Presets & Backup */}
+        <section className="flex flex-col gap-4 px-4 py-5">
+          <div>
+            <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[#F5F5F7]">
+              {t.kit.presetsTitle(state.customPresets.length)}
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#6E6E73]">{t.kit.presetsDesc}</p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => handleImport(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={state.customPresets.length === 0}
+              className="inline-flex h-[42px] items-center justify-center gap-2 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] text-[13px] text-[#F5F5F7] hover:border-[#6E6E73] disabled:opacity-40"
+            >
+              <Download className="h-4 w-4 text-[#A1A1A6]" strokeWidth={1.5} />
+              <span>{t.kit.exportJson}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex h-[42px] items-center justify-center gap-2 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] text-[13px] text-[#F5F5F7] hover:border-[#6E6E73]"
+            >
+              <Upload className="h-4 w-4 text-[#A1A1A6]" strokeWidth={1.5} />
+              <span>{t.kit.importJson}</span>
+            </button>
           </div>
 
           {state.customPresets.length === 0 ? (
-            <p className="py-4 text-[13.5px] text-[#6E6E73]">{t.kit.noPresets}</p>
+            <p className="text-[12.5px] text-[#6E6E73]">{t.kit.noPresets}</p>
           ) : (
             <div className="divide-y divide-[#1C1C1E] border-t border-[#1C1C1E]">
               {state.customPresets.map((p) => (
@@ -484,9 +611,10 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                     }}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <div className="truncate text-[14.5px] font-medium text-[#F5F5F7]">{p.name}</div>
-                    <div className="font-mono-tech mt-0.5 text-[11.5px] text-[#6E6E73]">
-                      {getRoomDisplayName(p.scene.room, locale)} · {p.scene.camera.focalLengthMm}mm f/{p.scene.camera.aperture}
+                    <div className="truncate text-[14px] font-medium text-[#F5F5F7]">{p.name}</div>
+                    <div className="font-mono-tech mt-0.5 text-[11px] text-[#6E6E73]">
+                      {getRoomDisplayName(p.scene.room, locale)} · {p.scene.camera.focalLengthMm}mm
+                      f/{p.scene.camera.aperture}
                     </div>
                   </button>
                   <button
@@ -501,6 +629,34 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
               ))}
             </div>
           )}
+        </section>
+
+        {/* Section 4: Language Switcher (exact Emulsion ProfileView rhythm) */}
+        <section className="px-4 py-5">
+          <h2 className="mb-1 text-[13px] font-semibold tracking-[-0.01em] text-[#F5F5F7]">
+            {t.kit.langTitle}
+          </h2>
+          <p className="mb-3 text-[12px] text-[#6E6E73]">{t.kit.langDesc}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {locales.map((item) => {
+              const active = locale === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setLocale(item.id)}
+                  aria-pressed={active}
+                  className={`font-mono-tech h-[42px] rounded-[8px] border text-[13px] font-medium transition-colors ${
+                    active
+                      ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
+                      : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#A1A1A6] hover:text-[#F5F5F7]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </section>
       </main>
     </div>

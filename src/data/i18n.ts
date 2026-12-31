@@ -58,7 +58,10 @@ export interface Translations {
     lightCount: (n: number) => string;
   };
   studio: {
+    backToAtlas: string;
     presetAria: string;
+    pickerTitle: string;
+    pickerSearch: string;
     customScene: string;
     modSuffix: string;
     save: string;
@@ -69,6 +72,8 @@ export interface Translations {
     glasses: string;
     guides: string;
     resetOrbit: string;
+    moreControls: string;
+    lessControls: string;
     tabKeyA: string;
     tabLightB: string;
     tabReflector: string;
@@ -183,13 +188,19 @@ export interface Translations {
     standOption: (n: number) => string;
     maxHeight: string;
     baseAperture: string;
+    diffuserMountTitle: string;
+    diffuserMountHandheld: string;
+    diffuserMountStand: string;
+    diffuserMountHint: string;
+    accessoriesTitle: string;
     akR1Label: string;
     gelsLabel: string;
     triggerLabel: string;
     reflectorLabel: string;
     reflectorHint: string;
-    modifiersTitle: string;
+    modifiersTitle: (n: number) => string;
     roomsTitle: string;
+    editActiveRoom: string;
     deleteRoom: string;
     deletePreset: string;
     defaultRoomName: (n: number) => string;
@@ -221,6 +232,7 @@ export interface Translations {
     parseError: string;
   };
   categories: Record<SetupCategory, string>;
+  categoryHeadings: Record<SetupCategory, string>;
   bounceLabels: Record<BounceTarget, string>;
   clutterLabels: Record<WallClutter, string>;
   modifierLabels: Record<ModifierId, string>;
@@ -236,7 +248,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       atlas: 'Atlas',
       studio: 'Studio',
       subjects: 'Subjects',
-      kit: 'Kit',
+      kit: 'Profile',
     },
     atlas: {
       searchPlaceholder: 'Search setups, traits…',
@@ -288,7 +300,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       lightCount: (n) => (n === 0 ? 'Window' : `${n}-Light`),
     },
     studio: {
-      presetAria: 'Preset',
+      backToAtlas: 'Back to Atlas',
+      presetAria: 'Choose lighting preset',
+      pickerTitle: 'Lighting Presets',
+      pickerSearch: 'Filter presets…',
       customScene: 'Custom Scene',
       modSuffix: 'Mod',
       save: 'Save',
@@ -299,6 +314,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       glasses: 'Eyeglasses',
       guides: 'Light Guides',
       resetOrbit: 'Reset View',
+      moreControls: 'More · Unit, Mount, Gel, Feather',
+      lessControls: 'Hide extra controls',
       tabKeyA: 'Key A',
       tabLightB: 'Light B',
       tabReflector: 'Refl.',
@@ -410,26 +427,32 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       close: 'Close',
     },
     kit: {
-      title: 'My Kit & Rooms',
-      subtitle: 'Matched to your Godox V1 Mid, iT32 + X5, AK-R1 kit, 60 cm diffuser, and 1 stand.',
+      title: 'Profile',
+      subtitle: 'Gear mounting, saved rooms, custom presets, and language.',
       resetKit: 'Reset',
-      langTitle: 'Language / Nyelv',
+      langTitle: 'Language',
       langDesc: 'Switch interface, breakdowns, and glossary between English and Hungarian.',
-      gearTitle: 'Gear',
+      gearTitle: 'Gear & Mounting',
       primaryStrobe: 'Primary Strobe',
       secondaryStrobe: 'Secondary Strobe',
       none: 'None',
       stands: 'Stands',
-      standOption: (n) => `${n} stand${n === 1 ? '' : 's'}`,
+      standOption: (n) => `${n}`,
       maxHeight: 'Max Height',
-      baseAperture: 'Aperture',
-      akR1Label: 'AK-R1 Kit',
+      baseAperture: 'Base Aperture',
+      diffuserMountTitle: '60 cm Diffuser Mounting',
+      diffuserMountHandheld: 'Handheld / Window only',
+      diffuserMountStand: 'Stand / Bracket',
+      diffuserMountHint: 'Keep Handheld / Window only if you have no diffuser clamp — hides stand-mounted diffuser presets from Atlas & Studio.',
+      accessoriesTitle: 'Accessories',
+      akR1Label: 'AK-R1 Magnetic Kit',
       gelsLabel: 'Color Gels',
-      triggerLabel: 'X5 Trigger',
+      triggerLabel: 'X5 Wireless Trigger',
       reflectorLabel: 'Reflector / Fill Board',
       reflectorHint: 'Leave OFF if you do not own a reflector or foam board — hides it from Atlas & Studio.',
-      modifiersTitle: 'Owned Modifiers',
+      modifiersTitle: (n) => `Owned Modifiers (${n})`,
       roomsTitle: 'Rooms',
+      editActiveRoom: 'Edit active room',
       deleteRoom: 'Delete room',
       deletePreset: 'Delete preset',
       defaultRoomName: (n) => `Room ${n}`,
@@ -450,7 +473,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       openStudio: 'Open in Studio',
     },
     toasts: {
-      kitReset: 'Kit reset to default Godox setup',
+      kitReset: 'Profile reset to default Godox setup',
       addedRoom: (name) => `Added room "${name}"`,
       savedPreset: (name) => `Saved "${name}"`,
       deletedPreset: 'Preset deleted',
@@ -463,9 +486,16 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     categories: {
       window: 'Window',
       bounce: 'Bounce',
-      'one-light': '1-Light',
+      editorial: 'Editorial',
+      classical: 'Classical',
       'two-light': '2-Light',
-      experimental: 'Experimental',
+    },
+    categoryHeadings: {
+      window: 'Natural & Window',
+      bounce: 'Room Bounce',
+      editorial: 'Editorial & Fine Art',
+      classical: 'Classical Studio',
+      'two-light': 'Two-Light Craft',
     },
     bounceLabels: {
       none: 'Direct',
@@ -533,7 +563,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       atlas: 'Atlasz',
       studio: 'Stúdió',
       subjects: 'Arcok',
-      kit: 'Felszerelés',
+      kit: 'Profil',
     },
     atlas: {
       searchPlaceholder: 'Keresés beállításra, arcvonásra…',
@@ -585,7 +615,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       lightCount: (n) => (n === 0 ? 'Ablak' : `${n} vaku`),
     },
     studio: {
-      presetAria: 'Előre beállított fény',
+      backToAtlas: 'Vissza az Atlaszhoz',
+      presetAria: 'Fénybeállítás választása',
+      pickerTitle: 'Fénybeállítások',
+      pickerSearch: 'Keresés…',
       customScene: 'Egyéni beállítás',
       modSuffix: 'módosított',
       save: 'Mentés',
@@ -596,6 +629,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       glasses: 'Szemüveg',
       guides: 'Segédvonalak',
       resetOrbit: 'Alapnézet',
+      moreControls: 'Tovább · Vaku, Rögzítés, Szűrő, Elforgatás',
+      lessControls: 'Extra beállítások elrejtése',
       tabKeyA: 'Fő A',
       tabLightB: 'Vaku B',
       tabReflector: 'Derítő',
@@ -707,26 +742,32 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       close: 'Bezárás',
     },
     kit: {
-      title: 'Felszerelés',
-      subtitle: 'Alapbeállítás: Godox V1 Mid, iT32 + X5, AK-R1 szett, 60 cm diffúzor, 1 állvány.',
+      title: 'Profil',
+      subtitle: 'Felszerelés, rögzítések, szobák, mentett beállítások és nyelv.',
       resetKit: 'Alapérték',
-      langTitle: 'Nyelv / Language',
+      langTitle: 'Nyelv',
       langDesc: 'Teljes felület, elemzések és szótár váltása magyar és angol között.',
-      gearTitle: 'Eszközök',
+      gearTitle: 'Felszerelés és állványozás',
       primaryStrobe: 'Fő vaku',
       secondaryStrobe: 'Második vaku',
       none: 'Nincs',
       stands: 'Állványok',
-      standOption: (n) => `${n} állvány`,
+      standOption: (n) => `${n}`,
       maxHeight: 'Max magasság',
       baseAperture: 'Alap rekesz',
-      akR1Label: 'AK-R1 szett',
+      diffuserMountTitle: '60 cm diffúzor rögzítése',
+      diffuserMountHandheld: 'Csak kézben / ablakban',
+      diffuserMountStand: 'Állvány / tartókar',
+      diffuserMountHint: 'Hagyd kézben/ablakban opción, ha nincs diffúzortartó karod — elrejti az állványos diffúzor-beállításokat.',
+      accessoriesTitle: 'Kiegészítők',
+      akR1Label: 'AK-R1 mágneses szett',
       gelsLabel: 'Színszűrők',
-      triggerLabel: 'X5 kioldó',
+      triggerLabel: 'X5 rádiós kioldó',
       reflectorLabel: 'Derítőlap / hungarocell',
-      reflectorHint: 'Hagyd KI, ha nincs derítőlapod — így elrejtjük az Atlaszból és a Stúdióból.',
-      modifiersTitle: 'Meglévő fényformálók',
-      roomsTitle: 'Szobák',
+      reflectorHint: 'Hagyd KI, ha nincs derítőlapod — elrejtjük az Atlaszból és a Stúdióból.',
+      modifiersTitle: (n) => `Meglévő fényformálók (${n})`,
+      roomsTitle: 'Szobáim',
+      editActiveRoom: 'Aktív szoba szerkesztése',
       deleteRoom: 'Szoba törlése',
       deletePreset: 'Beállítás törlése',
       defaultRoomName: (n) => `${n}. szoba`,
@@ -747,7 +788,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       openStudio: 'Stúdió',
     },
     toasts: {
-      kitReset: 'Felszerelés visszaállítva az alap Godox szettre',
+      kitReset: 'Profil visszaállítva az alap Godox szettre',
       addedRoom: (name) => `„${name}” szoba hozzáadva`,
       savedPreset: (name) => `„${name}” elmentve`,
       deletedPreset: 'Beállítás törölve',
@@ -760,9 +801,16 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     categories: {
       window: 'Ablak',
       bounce: 'Visszaverés',
-      'one-light': '1 vaku',
+      editorial: 'Szerkesztői',
+      classical: 'Klasszikus',
       'two-light': '2 vaku',
-      experimental: 'Kísérleti',
+    },
+    categoryHeadings: {
+      window: 'Természetes és ablakfény',
+      bounce: 'Szobai visszaverések',
+      editorial: 'Szerkesztői és művészi',
+      classical: 'Klasszikus műtermi',
+      'two-light': 'Kétfényes portré',
     },
     bounceLabels: {
       none: 'Közvetlen',

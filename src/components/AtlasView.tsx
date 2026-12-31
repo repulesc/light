@@ -44,6 +44,7 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
       if (category !== 'all' && category !== 'saved' && setup.category !== category) return false;
       if (myGearOnly) {
         if (setup.requiresReflector && !state.kit.hasReflectorBoard) return false;
+        if (setup.requiresDiffuserMount && !state.kit.hasDiffuserMount) return false;
         const activeLights = setup.scene.lights.filter((l) => l.enabled).length;
         if (activeLights > ownedStrobes) return false;
       }
@@ -60,9 +61,9 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
     { id: 'all', label: t.atlas.all },
     { id: 'window', label: t.categories.window },
     { id: 'bounce', label: t.categories.bounce },
-    { id: 'one-light', label: t.categories['one-light'] },
+    { id: 'editorial', label: t.categories.editorial },
+    { id: 'classical', label: t.categories.classical },
     { id: 'two-light', label: t.categories['two-light'] },
-    { id: 'experimental', label: t.categories.experimental },
     { id: 'saved', label: t.atlas.saved },
   ];
 

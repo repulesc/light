@@ -190,6 +190,7 @@ export class StudioScene {
     // Position bust at exact eye-line height
     this.head.root.position.set(0, evalRes.eyeHeightM, 0);
     this.head.setGlassesVisible(sceneCfg.glasses);
+    this.head.updateCatchlights(sceneCfg, evalRes);
 
     // Update Camera POV to match focal length (40 mm, 24–70 mm)
     this.povCamera.position.set(evalRes.cameraPos.x, evalRes.cameraPos.y, evalRes.cameraPos.z);

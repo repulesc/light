@@ -1,0 +1,18 @@
+Blender Studio Human Base Meshes v1.4.1 (bust_female.glb -> bust.glb)
+======================================================================
+
+Asset: Human Base Meshes asset bundle v1.4.1 (female bust with head, eyelids,
+       neck, collarbones, and shoulders)
+Source: https://download.blender.org/demo/asset-bundles/human-base-meshes/
+Export: Geometry-only GLB export via https://github.com/kamil-czurak/swiatlocien
+        (public/models/bust_female.glb, multires applied, bust cropped above
+        chest, simplified with gltfpack).
+
+License: CC0 1.0 Universal (Public Domain Dedication)
+         https://creativecommons.org/publicdomain/zero/1.0/
+         "All provided assets are public domain under the CC0 license."
+
+Additional precaution credit:
+The upstream Blender bundle also contains a text block referencing:
+"The Rain Rig is released under the Creative Commons Attribution 4.0 license.
+The attribution is Blender Foundation | cloud.blender.org"

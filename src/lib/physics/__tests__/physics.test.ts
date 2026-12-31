@@ -229,19 +229,42 @@ describe('Optical Physics Engine', () => {
     expect(blackNeg.radiosity.keyFillRatio).toBeGreaterThan(whiteRefl.radiosity.keyFillRatio);
   });
 
-  it('excludes phantom reflectors from default My Kit and verifies two-clamshell uses real gear', async () => {
-    const { LIGHTING_SETUPS } = await import('../../../data/setups');
-    expect(DEFAULT_USER_KIT.hasReflectorBoard).toBe(false);
+  it('excludes unowned reflectors & stand-diffusers from default Profile and verifies links + HU coverage', async () => {
+    const { LIGHTING_SETUPS, SETUP_BY_ID } = await import('../../../data/setups');
+    const { SETUPS_HU } = await import('../../../data/setupsHu');
+    const { SUBJECT_TRAIT_GUIDES } = await import('../../../data/subjects');
 
-    const myGearSetups = LIGHTING_SETUPS.filter((s) => !s.requiresReflector);
-    expect(myGearSetups.length).toBeGreaterThanOrEqual(27);
-    for (const s of myGearSetups) {
+    expect(DEFAULT_USER_KIT.hasReflectorBoard).toBe(false);
+    expect(DEFAULT_USER_KIT.hasDiffuserMount).toBe(false);
+
+    const defaultVisible = LIGHTING_SETUPS.filter(
+      (s) => !s.requiresReflector && !s.requiresDiffuserMount,
+    );
+    expect(defaultVisible.length).toBe(25);
+    for (const s of defaultVisible) {
       expect(s.scene.reflector.enabled).toBe(false);
+      const standDiffuser = s.scene.lights.some(
+        (l) =>
+          l.enabled &&
+          l.mount === 'stand' &&
+          (l.modifier === 'round-diffuser-60' || l.modifier === 'round-diffuser-80'),
+      );
+      expect(standDiffuser).toBe(false);
     }
 
-    const clamshell = LIGHTING_SETUPS.find((s) => s.id === 'two-clamshell');
+    for (const s of LIGHTING_SETUPS) {
+      expect(SETUPS_HU[s.id]).toBeDefined();
+    }
+
+    for (const g of SUBJECT_TRAIT_GUIDES) {
+      for (const sid of g.linkedSetupIds) {
+        expect(SETUP_BY_ID[sid]).toBeDefined();
+      }
+    }
+
+    const clamshell = SETUP_BY_ID['two-clamshell'];
     expect(clamshell).toBeDefined();
-    expect(clamshell!.scene.lights.filter((l) => l.enabled).length).toBe(2);
-    expect(clamshell!.scene.lights.filter((l) => l.enabled && l.mount === 'stand').length).toBe(1);
+    expect(clamshell.scene.lights.filter((l) => l.enabled).length).toBe(2);
+    expect(clamshell.scene.lights.filter((l) => l.enabled && l.mount === 'stand').length).toBe(1);
   });
 });

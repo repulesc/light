@@ -37,7 +37,7 @@ function AppShell() {
       {activeTab === 'atlas' ? (
         <AtlasView onNavigateStudio={() => setActiveTab('studio')} />
       ) : activeTab === 'studio' ? (
-        <StudioView />
+        <StudioView onBackToAtlas={() => setActiveTab('atlas')} />
       ) : activeTab === 'subjects' ? (
         <SubjectsView onNavigateStudio={() => setActiveTab('studio')} />
       ) : (
