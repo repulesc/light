@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #000000;
+  --surface: #0A0A0C;
+  --surface-elevated: #111114;
+  --surface-hover: #18181C;
+  --hairline: #1C1C1E;
+  --border-subtle: #2C2C2E;
+  --text-primary: #F5F5F7;
+  --text-secondary: #A1A1A6;
+  --text-muted: #6E6E73;
+  --pro: #5CC994;
+  --caution: #E09F5A;
+  --warn: #E06C65;
+  --segment-empty: #232327;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: #000000;
+  color: #F5F5F7;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100dvh;
+  background-color: #000000;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tech {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-nav-offset {
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+}
+
+.scroll-rail {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scroll-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.glossary-term {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dotted #6E6E73;
+  color: inherit;
+  cursor: pointer;
+  text-align: inherit;
+  line-height: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.glossary-term:hover,
+.glossary-term:focus-visible {
+  border-bottom-color: #F5F5F7;
+  color: #FFFFFF;
+  outline: none;
+}
+
+/* Tactile dark range slider */
+input[type="range"].oled-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].oled-slider:focus {
+  outline: none;
+}
+
+input[type="range"].oled-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  background: #2C2C2E;
+  border-radius: 9999px;
+}
+
+input[type="range"].oled-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #F5F5F7;
+  border: 2px solid #000000;
+  margin-top: -6.5px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  transition: transform 100ms ease;
+}
+
+input[type="range"].oled-slider:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+input[type="range"].oled-slider::-moz-range-track {
+  height: 3px;
+  background: #2C2C2E;
+  border-radius: 9999px;
+}
+
+input[type="range"].oled-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #F5F5F7;
+  border: 2px solid #000000;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+/* Subtle dark scrollbars on desktop */
+@media (hover: hover) {
+  .thin-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .thin-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .thin-scroll::-webkit-scrollbar-thumb {
+    background: #2C2C2E;
+    border-radius: 9999px;
+  }
+  .thin-scroll::-webkit-scrollbar-thumb:hover {
+    background: #48484A;
+  }
+}
