@@ -136,7 +136,7 @@ export interface SceneConfig {
   glasses: boolean;
 }
 
-export type SetupCategory = 'window' | 'bounce' | 'editorial' | 'classical' | 'two-light';
+export type SetupCategory = 'window' | 'bounce' | 'single-strobe' | 'two-source';
 export type ForgivenessTier = 'forgiving' | 'moderate' | 'finicky';
 
 export interface SetupMetrics {

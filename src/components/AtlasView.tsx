@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Check, Search, X } from 'lucide-react';
 import { APP_NAME } from '../config/app';
 import { useAppState } from '../context/AppStateContext';
 import { getRoomDisplayName, getSetupText } from '../data/localize';
@@ -57,13 +57,12 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
     });
   }, [evaluated, category, myGearOnly, query, state.bookmarkedIds, state.kit, locale]);
 
-  const categoryPills: Array<{ id: 'all' | SetupCategory | 'saved'; label: string }> = [
+  const categoryTabs: Array<{ id: 'all' | SetupCategory | 'saved'; label: string }> = [
     { id: 'all', label: t.atlas.all },
     { id: 'window', label: t.categories.window },
     { id: 'bounce', label: t.categories.bounce },
-    { id: 'editorial', label: t.categories.editorial },
-    { id: 'classical', label: t.categories.classical },
-    { id: 'two-light', label: t.categories['two-light'] },
+    { id: 'single-strobe', label: t.categories['single-strobe'] },
+    { id: 'two-source', label: t.categories['two-source'] },
     { id: 'saved', label: t.atlas.saved },
   ];
 
@@ -71,45 +70,76 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
 
   return (
     <div className="min-h-dvh bg-[#000000]">
-      {/* Exact Emulsion sticky top header: Title + My Gear + count + EN/HU, Search, ONE clean pill row */}
+      {/* Refined Swiss OLED top header: LIGHT dominates, quiet monochrome My Kit & inline EN/HU, flush hairline tab rail */}
       <header className="pt-safe sticky top-0 z-20 border-b border-[#1C1C1E] bg-[#000000]/96 backdrop-blur-md">
         <div className="mx-auto max-w-2xl">
-          <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
-            <h1 className="font-mono-tech text-[13px] font-semibold tracking-[0.16em] text-[#F5F5F7]">
-              {APP_NAME}
-            </h1>
-            <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center justify-between gap-3 px-4 pb-2.5 pt-3.5">
+            <div className="flex items-baseline gap-2.5">
+              <h1 className="font-mono-tech text-[15px] font-semibold tracking-[0.20em] text-[#F5F5F7]">
+                {APP_NAME}
+              </h1>
+              <span className="font-mono-tech text-[12px] text-[#8E8E93]">
+                {rows.length}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMyGearOnly((prev) => !prev)}
                 aria-pressed={myGearOnly}
-                className={`h-[26px] shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[12px] font-medium transition-colors ${
                   myGearOnly
-                    ? 'border-[#5CC994] bg-[#102119] text-[#5CC994]'
-                    : 'border-[#2C2C2E] bg-transparent text-[#A1A1A6] hover:text-[#F5F5F7]'
+                    ? 'text-[#F5F5F7] underline decoration-[#5C5C62] underline-offset-4'
+                    : 'text-[#8E8E93] hover:text-[#D1D1D6]'
                 }`}
               >
-                {t.atlas.myGear}
+                {myGearOnly ? <Check className="h-3.5 w-3.5" strokeWidth={2} /> : null}
+                <span>{t.atlas.myKitShort}</span>
               </button>
-              <span className="font-mono-tech shrink-0 text-[11px] text-[#6E6E73]">
-                <span className="sm:hidden">{rows.length}</span>
-                <span className="hidden sm:inline">{t.atlas.resultsCount(rows.length)}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setLocale(locale === 'en' ? 'hu' : 'en')}
-                className="font-mono-tech h-[26px] shrink-0 rounded-[5px] border border-[#2C2C2E] bg-[#0A0A0C] px-2 text-[11px] font-medium text-[#F5F5F7] hover:border-[#6E6E73]"
-                aria-label="Toggle language"
+
+              <span className="h-3 w-px bg-[#2C2C2E]" aria-hidden="true" />
+
+              <div
+                className="font-mono-tech flex shrink-0 items-center gap-1 text-[11.5px] tracking-[0.06em]"
+                role="group"
+                aria-label="Language"
               >
-                {locale === 'en' ? 'HU' : 'EN'}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setLocale('en')}
+                  aria-pressed={locale === 'en'}
+                  className={
+                    locale === 'en'
+                      ? 'font-semibold text-[#F5F5F7]'
+                      : 'text-[#6E6E73] hover:text-[#A1A1A6]'
+                  }
+                >
+                  EN
+                </button>
+                <span className="text-[#3A3A3E]" aria-hidden="true">
+                  /
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLocale('hu')}
+                  aria-pressed={locale === 'hu'}
+                  className={
+                    locale === 'hu'
+                      ? 'font-semibold text-[#F5F5F7]'
+                      : 'text-[#6E6E73] hover:text-[#A1A1A6]'
+                  }
+                >
+                  HU
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="px-4 pb-2.5">
+          <div className="px-4 pb-2">
             <div className="relative flex items-center">
               <Search
-                className="pointer-events-none absolute left-3 h-4 w-4 text-[#6E6E73]"
+                className="pointer-events-none absolute left-3 h-4 w-4 text-[#8E8E93]"
                 strokeWidth={1.5}
               />
               <input
@@ -118,14 +148,14 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.atlas.searchPlaceholder}
                 aria-label={t.atlas.searchPlaceholder}
-                className="h-[40px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] pl-9 pr-9 text-[14px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:border-[#F5F5F7] focus:outline-none"
+                className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] pl-9 pr-9 text-[14px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:border-[#F5F5F7] focus:outline-none"
               />
               {query ? (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={t.atlas.clearSearch}
-                  className="absolute right-0 flex h-10 w-9 items-center justify-center text-[#6E6E73] hover:text-[#F5F5F7]"
+                  className="absolute right-0 flex h-[38px] w-9 items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7]"
                 >
                   <X className="h-4 w-4" strokeWidth={1.5} />
                 </button>
@@ -133,29 +163,38 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
             </div>
           </div>
 
-          <div className="scroll-rail flex items-center gap-1.5 overflow-x-auto px-4 pb-2.5">
-            {categoryPills.map((pill) => {
-              const active = category === pill.id;
+          {/* Flush Swiss hairline tab rail */}
+          <nav
+            aria-label="Categories"
+            className="scroll-rail flex items-center gap-5 overflow-x-auto px-4"
+          >
+            {categoryTabs.map((tab) => {
+              const active = category === tab.id;
               return (
                 <button
-                  key={pill.id}
+                  key={tab.id}
                   type="button"
-                  onClick={() => setCategory(pill.id)}
-                  className={`h-[31px] shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[12px] font-medium transition-colors ${
-                    active
-                      ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
-                      : 'border-[#2C2C2E] bg-transparent text-[#A1A1A6] hover:text-[#F5F5F7]'
+                  onClick={() => setCategory(tab.id)}
+                  aria-current={active ? 'true' : undefined}
+                  className={`relative shrink-0 whitespace-nowrap py-2.5 text-[13px] font-medium transition-colors ${
+                    active ? 'text-[#F5F5F7]' : 'text-[#8E8E93] hover:text-[#D1D1D6]'
                   }`}
                 >
-                  {pill.label}
+                  {tab.label}
+                  {active ? (
+                    <span
+                      className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#F5F5F7]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                 </button>
               );
             })}
-          </div>
+          </nav>
         </div>
       </header>
 
-      {/* Hairline list (zero cards!) */}
+      {/* Hairline list (zero cards, zero mystery dots!) */}
       <main
         className={`mx-auto max-w-2xl ${
           state.compareIds.length > 0

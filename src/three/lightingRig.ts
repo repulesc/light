@@ -119,10 +119,10 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     spot.name = `Spot_${idx}`;
     spot.castShadow = true;
     spot.shadow.mapSize.set(shadowSize, shadowSize);
-    spot.shadow.bias = -0.00045;
-    spot.shadow.normalBias = 0.009;
-    spot.shadow.camera.near = 0.2;
-    spot.shadow.camera.far = 10;
+    spot.shadow.bias = -0.00028;
+    spot.shadow.normalBias = 0.0028;
+    spot.shadow.camera.near = 0.22;
+    spot.shadow.camera.far = 7.5;
     spot.shadow.radius = 4;
     group.add(spot, spot.target);
 
@@ -275,8 +275,8 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   const winSpot = new THREE.SpotLight(0xf4f7ff, 0, 14, Math.PI / 2.2, 0.65, 2);
   winSpot.castShadow = true;
   winSpot.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
-  winSpot.shadow.bias = -0.0005;
-  winSpot.shadow.normalBias = 0.012;
+  winSpot.shadow.bias = -0.00028;
+  winSpot.shadow.normalBias = 0.0028;
   winSpot.shadow.radius = 6;
   group.add(winSpot, winSpot.target);
 
@@ -356,6 +356,11 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     ch.spot.angle = lt.bounce ? Math.PI / 2.2 : coneRad;
     ch.spot.penumbra = lt.bounce ? 0.92 : Math.min(0.95, 0.2 + lt.apparentAngleDeg / 75);
     ch.spot.shadow.radius = Math.max(1.2, Math.min(12, lt.apparentAngleDeg / 4.2));
+    const nextFar = Math.min(7.5, dist + 3.8);
+    if (Math.abs(ch.spot.shadow.camera.far - nextFar) > 0.15) {
+      ch.spot.shadow.camera.far = nextFar;
+      ch.spot.shadow.camera.updateProjectionMatrix();
+    }
 
     const rectSize = Math.max(0.08, Math.min(2.4, lt.effectiveDiameterM));
     ch.rect.position.copy(effPos);

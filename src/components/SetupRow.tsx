@@ -19,12 +19,33 @@ export function SetupRow({
   onOpenDetail,
   onToggleCompare,
 }: SetupRowProps) {
-  const { locale, t } = useAppState();
+  const { state, locale, t } = useAppState();
   const txt = getSetupText(setup, locale);
   const compat = evaluation.compatibility;
 
-  const dotColor =
-    compat.status === 'ready' ? '#5CC994' : compat.status === 'conflict' ? '#E06C65' : '#E09F5A';
+  const showNote = compat.status !== 'ready';
+  const noteColor = compat.status === 'conflict' ? 'text-[#E06C65]' : 'text-[#D89B58]';
+
+  let noteText = '';
+  if (showNote) {
+    const steepCeiling = evaluation.lights.some((l) => l.enabled && l.bounce?.steepOverhead);
+    const activeLights = setup.scene.lights.filter((l) => l.enabled);
+    const standLights = activeLights.filter((l) => l.mount === 'stand').length;
+    const needsStandAdapt = standLights > state.kit.standCount || setup.requiredStandsMin > state.kit.standCount;
+    const strongWallCast = evaluation.radiosity.wallContamination.risk === 'strong';
+
+    if (steepCeiling) {
+      noteText = t.atlas.reasonCeilingSteep;
+    } else if (compat.status === 'conflict') {
+      noteText = t.atlas.roomNoteConflict;
+    } else if (needsStandAdapt) {
+      noteText = t.atlas.reasonStandAdapt;
+    } else if (strongWallCast) {
+      noteText = t.atlas.reasonWallCast;
+    } else {
+      noteText = t.atlas.roomNoteAdapt;
+    }
+  }
 
   return (
     <div className="flex items-center border-b border-[#1C1C1E] transition-colors active:bg-[#0A0A0C]">
@@ -34,28 +55,23 @@ export function SetupRow({
         className="flex min-w-0 flex-1 flex-col gap-1 py-3.5 pl-4 pr-2 text-left focus-visible:bg-[#0A0A0C] focus-visible:outline-none"
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="truncate text-[15px] font-medium leading-snug tracking-[-0.015em] text-[#F5F5F7]">
+          <span className="truncate text-[15.5px] font-medium leading-snug tracking-[-0.015em] text-[#F5F5F7]">
             {txt.name}
           </span>
-          <span
-            className="h-[6px] w-[6px] shrink-0 rounded-full"
-            style={{ backgroundColor: dotColor }}
-            title={
-              compat.status === 'ready'
-                ? t.atlas.ready
-                : compat.status === 'conflict'
-                  ? t.atlas.conflict
-                  : t.atlas.adapt
-            }
-          />
-          <span className="font-mono-tech shrink-0 rounded-[3px] border border-[#2C2C2E] bg-[#141416] px-1.5 py-[2px] text-[11px] leading-none text-[#F5F5F7]">
+          <span className="font-mono-tech shrink-0 rounded-[3px] border border-[#26262A] bg-[#0D0D10] px-1.5 py-[2px] text-[11.5px] leading-none text-[#8E8E93]">
             {t.atlas.lightCount(setup.lightCount)}
           </span>
         </div>
 
-        <p className="line-clamp-1 pr-1 text-[13px] leading-[1.35] text-[#A1A1A6]">
+        <p className="line-clamp-1 pr-1 text-[13.5px] leading-[1.4] text-[#A1A1A6]">
           {txt.tagline}
         </p>
+
+        {showNote ? (
+          <p className={`mt-0.5 line-clamp-1 text-[12px] leading-snug ${noteColor}`}>
+            {noteText}
+          </p>
+        ) : null}
       </button>
 
       <button
@@ -69,7 +85,7 @@ export function SetupRow({
           className={`flex h-[32px] w-[32px] items-center justify-center rounded-full border transition-colors ${
             selected
               ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
-              : 'border-[#2C2C2E] bg-transparent text-[#A1A1A6] hover:border-[#6E6E73] hover:text-[#F5F5F7]'
+              : 'border-[#2C2C2E] bg-transparent text-[#8E8E93] hover:border-[#6E6E73] hover:text-[#F5F5F7]'
           }`}
         >
           {selected ? (

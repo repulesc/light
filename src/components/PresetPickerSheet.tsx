@@ -15,9 +15,8 @@ interface PresetPickerSheetProps {
 const CATEGORY_ORDER: SetupCategory[] = [
   'window',
   'bounce',
-  'editorial',
-  'classical',
-  'two-light',
+  'single-strobe',
+  'two-source',
 ];
 
 export function PresetPickerSheet({ activeSetupId, onSelect, onClose }: PresetPickerSheetProps) {
@@ -71,22 +70,23 @@ export function PresetPickerSheet({ activeSetupId, onSelect, onClose }: PresetPi
     >
       <header className="pt-safe shrink-0 border-b border-[#1C1C1E] bg-[#000000]/96 backdrop-blur-md">
         <div className="mx-auto max-w-2xl">
-          <div className="flex h-[52px] items-center justify-between px-4">
+          <div className="flex h-[54px] items-center justify-between px-4">
             <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-[#F5F5F7]">
               {t.studio.pickerTitle}
             </h2>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMyGearOnly((prev) => !prev)}
                 aria-pressed={myGearOnly}
-                className={`h-[26px] rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-1 text-[12px] font-medium transition-colors ${
                   myGearOnly
-                    ? 'border-[#5CC994] bg-[#102119] text-[#5CC994]'
-                    : 'border-[#2C2C2E] bg-transparent text-[#A1A1A6] hover:text-[#F5F5F7]'
+                    ? 'text-[#F5F5F7] underline decoration-[#5C5C62] underline-offset-4'
+                    : 'text-[#8E8E93] hover:text-[#D1D1D6]'
                 }`}
               >
-                {t.atlas.myGear}
+                {myGearOnly ? <Check className="h-3.5 w-3.5" strokeWidth={2} /> : null}
+                <span>{t.atlas.myKitShort}</span>
               </button>
               <button
                 type="button"
@@ -102,7 +102,7 @@ export function PresetPickerSheet({ activeSetupId, onSelect, onClose }: PresetPi
           <div className="px-4 pb-3">
             <div className="relative flex items-center">
               <Search
-                className="pointer-events-none absolute left-3 h-4 w-4 text-[#6E6E73]"
+                className="pointer-events-none absolute left-3 h-4 w-4 text-[#8E8E93]"
                 strokeWidth={1.5}
               />
               <input
@@ -112,14 +112,14 @@ export function PresetPickerSheet({ activeSetupId, onSelect, onClose }: PresetPi
                 placeholder={t.studio.pickerSearch}
                 aria-label={t.studio.pickerSearch}
                 autoFocus
-                className="h-[38px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] pl-9 pr-9 text-[13.5px] text-[#F5F5F7] placeholder:text-[#6E6E73] focus:border-[#F5F5F7] focus:outline-none"
+                className="h-[40px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] pl-9 pr-9 text-[14px] text-[#F5F5F7] placeholder:text-[#8E8E93] focus:border-[#F5F5F7] focus:outline-none"
               />
               {query ? (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={t.atlas.clearSearch}
-                  className="absolute right-0 flex h-9 w-9 items-center justify-center text-[#6E6E73] hover:text-[#F5F5F7]"
+                  className="absolute right-0 flex h-10 w-9 items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7]"
                 >
                   <X className="h-4 w-4" strokeWidth={1.5} />
                 </button>
@@ -140,7 +140,7 @@ export function PresetPickerSheet({ activeSetupId, onSelect, onClose }: PresetPi
                   setQuery('');
                   setMyGearOnly(false);
                 }}
-                className="h-[36px] rounded-[8px] border border-[#2C2C2E] px-3.5 text-[13px] text-[#F5F5F7]"
+                className="h-[38px] rounded-[8px] border border-[#2C2C2E] px-4 text-[13.5px] text-[#F5F5F7]"
               >
                 {t.atlas.resetFilters}
               </button>
@@ -148,8 +148,8 @@ export function PresetPickerSheet({ activeSetupId, onSelect, onClose }: PresetPi
           ) : (
             grouped.map(({ cat, items }) => (
               <section key={cat}>
-                <div className="sticky top-0 z-10 border-b border-[#1C1C1E] bg-[#060608]/95 px-4 py-2 backdrop-blur-sm">
-                  <span className="font-mono-tech text-[11px] uppercase tracking-[0.08em] text-[#6E6E73]">
+                <div className="sticky top-0 z-10 border-b border-[#1C1C1E] bg-[#060608]/95 px-4 py-2.5 backdrop-blur-sm">
+                  <span className="font-mono-tech text-[12px] uppercase tracking-[0.07em] text-[#8E8E93]">
                     {t.categoryHeadings[cat]} · {items.length}
                   </span>
                 </div>
@@ -168,17 +168,17 @@ export function PresetPickerSheet({ activeSetupId, onSelect, onClose }: PresetPi
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="truncate text-[14.5px] font-medium tracking-[-0.015em] text-[#F5F5F7]">
+                            <span className="truncate text-[15px] font-medium tracking-[-0.015em] text-[#F5F5F7]">
                               {txt.name}
                             </span>
-                            <span className="font-mono-tech shrink-0 rounded-[3px] border border-[#2C2C2E] bg-[#141416] px-1.5 py-[2px] text-[10.5px] leading-none text-[#D1D1D6]">
+                            <span className="font-mono-tech shrink-0 rounded-[3px] border border-[#26262A] bg-[#0D0D10] px-1.5 py-[2px] text-[12px] leading-none text-[#8E8E93]">
                               {t.atlas.lightCount(setup.lightCount)}
                             </span>
-                            <span className="font-mono-tech shrink-0 text-[10.5px] text-[#6E6E73]">
+                            <span className="font-mono-tech shrink-0 text-[12px] text-[#8E8E93]">
                               {ev.radiosity.keyFillRatioLabel}
                             </span>
                           </div>
-                          <p className="mt-0.5 line-clamp-1 text-[12.5px] text-[#A1A1A6]">
+                          <p className="mt-1 line-clamp-1 text-[13.5px] leading-[1.4] text-[#A1A1A6]">
                             {txt.tagline}
                           </p>
                         </div>

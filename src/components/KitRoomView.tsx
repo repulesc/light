@@ -5,7 +5,7 @@ import { MODIFIER_LIST } from '../data/gear';
 import { getRoomDisplayName } from '../data/localize';
 import { hexToAlbedo } from '../data/rooms';
 import type { ModifierId, RoomConfig, StrobeUnitId, WallClutter } from '../types/lighting';
-import type { CustomPreset, Locale } from '../types/user';
+import type { CustomPreset } from '../types/user';
 
 interface KitRoomViewProps {
   onNavigateStudio: () => void;
@@ -26,7 +26,7 @@ function ChipGroup<T extends string | number>({
 }) {
   return (
     <div>
-      <div className="font-mono-tech mb-2 text-[11px] uppercase tracking-[0.06em] text-[#6E6E73]">
+      <div className="font-mono-tech mb-2 text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]">
         {label}
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -38,7 +38,7 @@ function ChipGroup<T extends string | number>({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(opt.value)}
-              className={`min-h-[38px] rounded-[8px] border px-3 text-[12.5px] font-medium transition-colors ${
+              className={`min-h-[38px] rounded-[8px] border ${mono ? 'px-2.5' : 'px-3'} text-[12.5px] font-medium transition-colors ${
                 mono ? 'font-mono-tech' : ''
               } ${
                 active
@@ -74,7 +74,7 @@ function ToggleRow({
     <div className="flex items-start justify-between gap-4 py-3">
       <div className="min-w-0 flex-1">
         <div className="text-[13.5px] font-medium text-[#F5F5F7]">{label}</div>
-        {hint ? <p className="mt-0.5 text-[12px] leading-snug text-[#6E6E73]">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[12px] leading-snug text-[#8E8E93]">{hint}</p> : null}
       </div>
       <button
         type="button"
@@ -83,7 +83,7 @@ function ToggleRow({
         className={`font-mono-tech h-[32px] shrink-0 rounded-[8px] border px-3 text-[11.5px] font-medium transition-colors ${
           on
             ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
-            : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#6E6E73] hover:text-[#A1A1A6]'
+            : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#8E8E93] hover:text-[#A1A1A6]'
         }`}
       >
         {on ? onText : offText}
@@ -97,7 +97,6 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
     state,
     locale,
     t,
-    setLocale,
     activeRoom,
     updateKit,
     resetKit,
@@ -162,11 +161,6 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
     setNewRoomName('');
   };
 
-  const locales: Array<{ id: Locale; label: string }> = [
-    { id: 'en', label: 'EN' },
-    { id: 'hu', label: 'HU' },
-  ];
-
   const primaryOptions: Array<{ value: StrobeUnitId; label: string }> = [
     { value: 'godox-v1-mid', label: 'V1 Mid' },
     { value: 'godox-it32', label: 'iT32' },
@@ -190,7 +184,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
             <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#F5F5F7]">
               {t.kit.title}
             </h1>
-            <p className="mt-0.5 text-[12.5px] text-[#6E6E73]">{t.kit.subtitle}</p>
+            <p className="mt-0.5 text-[12.5px] text-[#8E8E93]">{t.kit.subtitle}</p>
           </div>
           <button
             type="button"
@@ -229,7 +223,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
             }
           />
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-[auto_1fr]">
             <ChipGroup<number>
               label={t.kit.stands}
               value={state.kit.standCount}
@@ -269,13 +263,13 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                 updateKit((prev) => ({ ...prev, hasDiffuserMount: mode === 'stand' }))
               }
             />
-            <p className="mt-2 text-[12px] leading-snug text-[#6E6E73]">
+            <p className="mt-2 text-[12px] leading-snug text-[#8E8E93]">
               {t.kit.diffuserMountHint}
             </p>
           </div>
 
           <div className="divide-y divide-[#1C1C1E] border-t border-[#1C1C1E] pt-1">
-            <div className="font-mono-tech pb-1 pt-3 text-[11px] uppercase tracking-[0.06em] text-[#6E6E73]">
+            <div className="font-mono-tech pb-1 pt-3 text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]">
               {t.kit.accessoriesTitle}
             </div>
             <ToggleRow
@@ -326,7 +320,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
             >
               <span>{t.kit.modifiersTitle(state.kit.ownedModifiers.length)}</span>
               <ChevronDown
-                className={`h-4 w-4 text-[#6E6E73] transition-transform ${modsOpen ? 'rotate-180' : ''}`}
+                className={`h-4 w-4 text-[#8E8E93] transition-transform ${modsOpen ? 'rotate-180' : ''}`}
                 strokeWidth={1.5}
               />
             </button>
@@ -342,7 +336,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                       className={`min-h-[34px] rounded-[8px] border px-2.5 text-[12px] font-medium transition-colors ${
                         owned
                           ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
-                          : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#6E6E73] hover:text-[#A1A1A6]'
+                          : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#8E8E93] hover:text-[#A1A1A6]'
                       }`}
                     >
                       {t.modifierLabels[m.id]}
@@ -364,7 +358,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
               <button
                 type="button"
                 onClick={() => deleteRoom(activeRoom.id)}
-                className="p-1.5 text-[#6E6E73] hover:text-[#E06C65]"
+                className="p-1.5 text-[#8E8E93] hover:text-[#E06C65]"
                 aria-label={t.kit.deleteRoom}
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.5} />
@@ -388,7 +382,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                     <div className="truncate text-[13.5px] font-medium text-[#F5F5F7]">
                       {getRoomDisplayName(r, locale)}
                     </div>
-                    <div className="font-mono-tech mt-0.5 text-[11px] text-[#6E6E73]">
+                    <div className="font-mono-tech mt-0.5 text-[11px] text-[#8E8E93]">
                       {r.widthM.toFixed(1)} × {r.lengthM.toFixed(1)} × {r.heightM.toFixed(1)} m ·{' '}
                       {t.clutterLabels[r.wallClutter]}
                     </div>
@@ -409,7 +403,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
           >
             <span>{t.kit.editActiveRoom}</span>
             <ChevronDown
-              className={`h-4 w-4 text-[#6E6E73] transition-transform ${roomEditOpen ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 text-[#8E8E93] transition-transform ${roomEditOpen ? 'rotate-180' : ''}`}
               strokeWidth={1.5}
             />
           </button>
@@ -418,7 +412,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
             <div className="space-y-3 pt-1">
               <div className="grid grid-cols-3 gap-2.5">
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.width}</span>
+                  <span className="mb-1 block text-[11.5px] text-[#8E8E93]">{t.kit.width}</span>
                   <input
                     type="number"
                     step="0.1"
@@ -435,7 +429,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.length}</span>
+                  <span className="mb-1 block text-[11.5px] text-[#8E8E93]">{t.kit.length}</span>
                   <input
                     type="number"
                     step="0.1"
@@ -452,7 +446,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.ceiling}</span>
+                  <span className="mb-1 block text-[11.5px] text-[#8E8E93]">{t.kit.ceiling}</span>
                   <input
                     type="number"
                     step="0.1"
@@ -471,7 +465,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.wallColor}</span>
+                  <span className="mb-1 block text-[11.5px] text-[#8E8E93]">{t.kit.wallColor}</span>
                   <input
                     type="color"
                     value={activeRoom.wallColor}
@@ -486,7 +480,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">{t.kit.ceilColor}</span>
+                  <span className="mb-1 block text-[11.5px] text-[#8E8E93]">{t.kit.ceilColor}</span>
                   <input
                     type="color"
                     value={activeRoom.ceilingColor}
@@ -503,7 +497,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                  <span className="mb-1 block text-[11.5px] text-[#8E8E93]">
                     {t.kit.wallSurface}
                   </span>
                   <select
@@ -521,7 +515,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                   </select>
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                  <span className="mb-1 block text-[11.5px] text-[#8E8E93]">
                     {t.kit.ceilSurface}
                   </span>
                   <select
@@ -548,7 +542,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
               value={newRoomName}
               onChange={(e) => setNewRoomName(e.target.value)}
               placeholder={t.kit.newRoomPlaceholder}
-              className="h-[40px] flex-1 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] text-[#F5F5F7] placeholder:text-[#6E6E73]"
+              className="h-[40px] flex-1 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] text-[#F5F5F7] placeholder:text-[#8E8E93]"
             />
             <button
               type="button"
@@ -567,7 +561,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
             <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[#F5F5F7]">
               {t.kit.presetsTitle(state.customPresets.length)}
             </h2>
-            <p className="mt-0.5 text-[12px] text-[#6E6E73]">{t.kit.presetsDesc}</p>
+            <p className="mt-0.5 text-[12px] text-[#8E8E93]">{t.kit.presetsDesc}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
@@ -582,7 +576,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
               type="button"
               onClick={handleExport}
               disabled={state.customPresets.length === 0}
-              className="inline-flex h-[42px] items-center justify-center gap-2 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] text-[13px] text-[#F5F5F7] hover:border-[#6E6E73] disabled:opacity-40"
+              className="inline-flex h-[42px] items-center justify-center gap-2 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] text-[13px] text-[#F5F5F7] hover:border-[#8E8E93] disabled:opacity-40"
             >
               <Download className="h-4 w-4 text-[#A1A1A6]" strokeWidth={1.5} />
               <span>{t.kit.exportJson}</span>
@@ -590,7 +584,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-[42px] items-center justify-center gap-2 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] text-[13px] text-[#F5F5F7] hover:border-[#6E6E73]"
+              className="inline-flex h-[42px] items-center justify-center gap-2 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] text-[13px] text-[#F5F5F7] hover:border-[#8E8E93]"
             >
               <Upload className="h-4 w-4 text-[#A1A1A6]" strokeWidth={1.5} />
               <span>{t.kit.importJson}</span>
@@ -598,7 +592,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
           </div>
 
           {state.customPresets.length === 0 ? (
-            <p className="text-[12.5px] text-[#6E6E73]">{t.kit.noPresets}</p>
+            <p className="text-[12.5px] text-[#8E8E93]">{t.kit.noPresets}</p>
           ) : (
             <div className="divide-y divide-[#1C1C1E] border-t border-[#1C1C1E]">
               {state.customPresets.map((p) => (
@@ -612,7 +606,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                     className="min-w-0 flex-1 text-left"
                   >
                     <div className="truncate text-[14px] font-medium text-[#F5F5F7]">{p.name}</div>
-                    <div className="font-mono-tech mt-0.5 text-[11px] text-[#6E6E73]">
+                    <div className="font-mono-tech mt-0.5 text-[11px] text-[#8E8E93]">
                       {getRoomDisplayName(p.scene.room, locale)} · {p.scene.camera.focalLengthMm}mm
                       f/{p.scene.camera.aperture}
                     </div>
@@ -621,7 +615,7 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
                     type="button"
                     onClick={() => deleteCustomPreset(p.id)}
                     aria-label={t.kit.deletePreset}
-                    className="p-2 text-[#6E6E73] hover:text-[#E06C65]"
+                    className="p-2 text-[#8E8E93] hover:text-[#E06C65]"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                   </button>
@@ -631,33 +625,6 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
           )}
         </section>
 
-        {/* Section 4: Language Switcher (exact Emulsion ProfileView rhythm) */}
-        <section className="px-4 py-5">
-          <h2 className="mb-1 text-[13px] font-semibold tracking-[-0.01em] text-[#F5F5F7]">
-            {t.kit.langTitle}
-          </h2>
-          <p className="mb-3 text-[12px] text-[#6E6E73]">{t.kit.langDesc}</p>
-          <div className="grid grid-cols-2 gap-2">
-            {locales.map((item) => {
-              const active = locale === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setLocale(item.id)}
-                  aria-pressed={active}
-                  className={`font-mono-tech h-[42px] rounded-[8px] border text-[13px] font-medium transition-colors ${
-                    active
-                      ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
-                      : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#A1A1A6] hover:text-[#F5F5F7]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
       </main>
     </div>
   );

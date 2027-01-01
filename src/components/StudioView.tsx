@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, MoreHorizontal, Save } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, List, MoreHorizontal } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { GEL_LIST, MODIFIER_LIST, STROBE_UNIT_LIST, STROBE_UNITS } from '../data/gear';
 import { getRoomDisplayName, getSetupText } from '../data/localize';
 import { hexToAlbedo } from '../data/rooms';
-import { SETUP_BY_ID } from '../data/setups';
+import { LIGHTING_SETUPS, SETUP_BY_ID } from '../data/setups';
 import { evaluateScene } from '../lib/physics';
 import { StudioScene } from '../three/StudioScene';
 import type {
@@ -44,8 +44,8 @@ function SliderField({
 }) {
   return (
     <div>
-      <div className="mb-0.5 flex items-center justify-between text-[12.5px]">
-        <span className="text-[#A1A1A6]">{label}</span>
+      <div className="mb-0.5 flex items-center justify-between text-[13px]">
+        <span className="text-[#C7C7CC]">{label}</span>
         <span className="font-mono-tech text-[#F5F5F7]">{display}</span>
       </div>
       <input
@@ -89,12 +89,12 @@ function AccordionHeader({
         className="flex min-w-0 flex-1 items-center gap-2 text-left"
       >
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#6E6E73] transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 shrink-0 text-[#8E8E93] transition-transform ${open ? 'rotate-180' : ''}`}
           strokeWidth={1.6}
         />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13.5px] font-medium text-[#F5F5F7]">{title}</div>
-          <div className="font-mono-tech truncate text-[11px] text-[#6E6E73]">{summary}</div>
+          <div className="truncate text-[14px] font-medium text-[#F5F5F7]">{title}</div>
+          <div className="font-mono-tech truncate text-[12px] text-[#8E8E93]">{summary}</div>
         </div>
       </button>
 
@@ -106,7 +106,7 @@ function AccordionHeader({
           className={`font-mono-tech h-[26px] shrink-0 rounded-full border px-2.5 text-[10.5px] font-medium transition-colors ${
             enabled
               ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
-              : 'border-[#2C2C2E] bg-transparent text-[#6E6E73] hover:text-[#A1A1A6]'
+              : 'border-[#2C2C2E] bg-transparent text-[#8E8E93] hover:text-[#A1A1A6]'
           }`}
         >
           {enabled ? onLabel : offLabel}
@@ -121,6 +121,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     state,
     locale,
     t,
+    setLocale,
     studioScene,
     activeSetupId,
     setStudioScene,
@@ -166,6 +167,41 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
   const toggleSection = (key: AccordionKey) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  const visibleSetups = useMemo(() => {
+    const ownedStrobes = (state.kit.primaryStrobe ? 1 : 0) + (state.kit.secondaryStrobe ? 1 : 0);
+    return LIGHTING_SETUPS.filter((s) => {
+      if (s.requiresReflector && !state.kit.hasReflectorBoard) return false;
+      if (s.requiresDiffuserMount && !state.kit.hasDiffuserMount) return false;
+      if (s.scene.lights.filter((l) => l.enabled).length > ownedStrobes) return false;
+      return true;
+    });
+  }, [state.kit]);
+
+  const activeIndex = activeSetupId ? visibleSetups.findIndex((s) => s.id === activeSetupId) : -1;
+  const stepSetup = (delta: -1 | 1) => {
+    if (visibleSetups.length === 0) return;
+    const base = activeIndex >= 0 ? activeIndex : delta > 0 ? -1 : 0;
+    const nextIdx = (base + delta + visibleSetups.length) % visibleSetups.length;
+    openSetupInStudio(visibleSetups[nextIdx].id, false);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (pickerOpen || saveOpen) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepSetup(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepSetup(1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const setupRef = activeSetupId ? SETUP_BY_ID[activeSetupId] : undefined;
   const evaluation = useMemo(
@@ -235,7 +271,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
               <>
                 <div className="grid grid-cols-2 gap-2.5">
                   <label className="block">
-                    <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                    <span className="mb-1 block text-[12px] text-[#8E8E93]">
                       {t.studio.bounceTarget}
                     </span>
                     <select
@@ -253,7 +289,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                     </select>
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                    <span className="mb-1 block text-[12px] text-[#8E8E93]">
                       {t.studio.modifier}
                     </span>
                     <select
@@ -334,7 +370,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                   onClick={() =>
                     setMoreOpen((prev) => ({ ...prev, [light.id]: !prev[light.id] }))
                   }
-                  className="flex w-full items-center justify-between border-t border-[#1C1C1E] pt-2.5 text-[12px] text-[#6E6E73] hover:text-[#D1D1D6]"
+                  className="flex w-full items-center justify-between border-t border-[#1C1C1E] pt-2.5 text-[12px] text-[#8E8E93] hover:text-[#D1D1D6]"
                 >
                   <span>{extraOpen ? t.studio.lessControls : t.studio.moreControls}</span>
                   <ChevronDown
@@ -347,7 +383,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                   <div className="space-y-3 pt-1">
                     <div className="grid grid-cols-2 gap-2.5">
                       <label className="block">
-                        <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                        <span className="mb-1 block text-[12px] text-[#8E8E93]">
                           {t.studio.unit}
                         </span>
                         <select
@@ -367,7 +403,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                         </select>
                       </label>
                       <label className="block">
-                        <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                        <span className="mb-1 block text-[12px] text-[#8E8E93]">
                           {t.studio.role}
                         </span>
                         <select
@@ -389,7 +425,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                     </div>
 
                     <label className="block">
-                      <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                      <span className="mb-1 block text-[12px] text-[#8E8E93]">
                         {t.studio.mount}
                       </span>
                       <select
@@ -409,7 +445,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                     </label>
 
                     <div>
-                      <span className="mb-1.5 block text-[11.5px] text-[#6E6E73]">
+                      <span className="mb-1.5 block text-[12px] text-[#8E8E93]">
                         {t.studio.gel}:{' '}
                         <span className="text-[#D1D1D6]">{t.gelLabels[light.gel]}</span>
                       </span>
@@ -456,7 +492,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                 ) : null}
               </>
             ) : (
-              <p className="text-[12.5px] leading-relaxed text-[#6E6E73]">
+              <p className="text-[12.5px] leading-relaxed text-[#8E8E93]">
                 {t.studio.lightOffHint}
               </p>
             )}
@@ -467,7 +503,6 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
   };
 
   const presetLabel = setupRef ? getSetupText(setupRef, locale).name : t.studio.customScene;
-  const presetCat = setupRef ? t.categories[setupRef.category] : '';
 
   const winSummary = studioScene.window.enabled
     ? `${studioScene.window.wall === 'left' ? t.studio.wallLeft : studioScene.window.wall === 'right' ? t.studio.wallRight : studioScene.window.wall === 'front' ? t.studio.wallFront : t.studio.wallBack} · ${studioScene.window.widthM.toFixed(1)} m`
@@ -480,35 +515,55 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     <main className="flex min-h-dvh flex-col bg-[#000000] pb-[calc(60px+env(safe-area-inset-bottom,0px))] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[1fr_360px]">
       {/* Main 3D Stage */}
       <div className="flex min-w-0 flex-col lg:overflow-hidden">
-        {/* Minimal top bar: ← Back, Clickable Preset Picker trigger, Save */}
+        {/* Compact top bar: ← Back, < | Title idx List | > pager, text-only Save */}
         <header className="pt-safe flex shrink-0 items-center gap-2 border-b border-[#1C1C1E] bg-[#000000] px-3 py-2 md:px-4">
           <button
             type="button"
             onClick={onBackToAtlas}
             aria-label={t.studio.backToAtlas}
-            className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] text-[#D1D1D6] hover:border-[#6E6E73] hover:text-[#F5F5F7]"
+            className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] text-[#D1D1D6] hover:border-[#8E8E93] hover:text-[#F5F5F7]"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
           </button>
 
-          <button
-            type="button"
-            onClick={() => setPickerOpen(true)}
-            aria-label={t.studio.presetAria}
-            className="flex h-[38px] min-w-0 flex-1 items-center justify-between gap-2 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-left transition-colors hover:border-[#6E6E73]"
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              {presetCat ? (
-                <span className="font-mono-tech hidden shrink-0 rounded-[3px] border border-[#2C2C2E] bg-[#141416] px-1.5 py-[2px] text-[10px] uppercase tracking-[0.04em] text-[#A1A1A6] sm:inline">
-                  {presetCat}
-                </span>
-              ) : null}
+          <div className="flex min-w-0 max-w-[460px] flex-1 items-center overflow-hidden rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C]">
+            <button
+              type="button"
+              onClick={() => stepSetup(-1)}
+              aria-label={t.studio.prevSetup}
+              className="flex h-[36px] w-[32px] shrink-0 items-center justify-center border-r border-[#1C1C1E] text-[#A1A1A6] hover:bg-[#141418] hover:text-[#F5F5F7]"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              aria-label={t.studio.presetAria}
+              className="flex h-[36px] min-w-0 flex-1 items-center justify-between gap-2 px-3 text-left transition-colors hover:bg-[#141418]"
+            >
               <span className="truncate text-[13.5px] font-medium text-[#F5F5F7]">
                 {presetLabel}
               </span>
-            </div>
-            <ChevronDown className="h-4 w-4 shrink-0 text-[#6E6E73]" strokeWidth={1.5} />
-          </button>
+              <span className="flex shrink-0 items-center gap-2">
+                {activeIndex >= 0 ? (
+                  <span className="font-mono-tech hidden text-[11.5px] text-[#8E8E93] sm:inline">
+                    {activeIndex + 1}/{visibleSetups.length}
+                  </span>
+                ) : null}
+                <List className="h-3.5 w-3.5 text-[#8E8E93]" strokeWidth={1.6} />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => stepSetup(1)}
+              aria-label={t.studio.nextSetup}
+              className="flex h-[36px] w-[32px] shrink-0 items-center justify-center border-l border-[#1C1C1E] text-[#A1A1A6] hover:bg-[#141418] hover:text-[#F5F5F7]"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+            </button>
+          </div>
 
           <button
             type="button"
@@ -517,10 +572,9 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
               setPresetNote('');
               setSaveOpen(true);
             }}
-            className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] font-medium text-[#F5F5F7] hover:border-[#6E6E73]"
+            className="ml-auto inline-flex h-[36px] shrink-0 items-center rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3.5 text-[13px] font-medium text-[#F5F5F7] hover:border-[#8E8E93]"
           >
-            <Save className="h-4 w-4" strokeWidth={1.5} />
-            <span className="hidden sm:inline">{t.studio.save}</span>
+            {t.studio.save}
           </button>
         </header>
 
@@ -602,7 +656,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                   <span>{t.studio.glasses}</span>
                   <span
                     className={`font-mono-tech text-[11px] ${
-                      studioScene.glasses ? 'text-[#5CC994]' : 'text-[#6E6E73]'
+                      studioScene.glasses ? 'text-[#5CC994]' : 'text-[#8E8E93]'
                     }`}
                   >
                     {studioScene.glasses ? t.studio.on : t.studio.off}
@@ -616,10 +670,20 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                   <span>{t.studio.guides}</span>
                   <span
                     className={`font-mono-tech text-[11px] ${
-                      showOverlays ? 'text-[#5CC994]' : 'text-[#6E6E73]'
+                      showOverlays ? 'text-[#5CC994]' : 'text-[#8E8E93]'
                     }`}
                   >
                     {showOverlays ? t.studio.on : t.studio.off}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLocale(locale === 'en' ? 'hu' : 'en')}
+                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[#F5F5F7] hover:bg-[#141418]"
+                >
+                  <span>{t.studio.language}</span>
+                  <span className="font-mono-tech text-[11px] text-[#8E8E93]">
+                    {locale === 'en' ? 'EN / HU' : 'HU / EN'}
                   </span>
                 </button>
                 <button
@@ -676,7 +740,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                 <>
                   <div className="grid grid-cols-2 gap-2.5">
                     <label className="block">
-                      <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                      <span className="mb-1 block text-[12px] text-[#8E8E93]">
                         {t.studio.windowWall}
                       </span>
                       <select
@@ -696,7 +760,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                       </select>
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                      <span className="mb-1 block text-[12px] text-[#8E8E93]">
                         {t.studio.windowSky}
                       </span>
                       <select
@@ -759,7 +823,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                   />
                 </>
               ) : (
-                <p className="text-[12.5px] leading-relaxed text-[#6E6E73]">
+                <p className="text-[12.5px] leading-relaxed text-[#8E8E93]">
                   {t.studio.windowOffHint}
                 </p>
               )}
@@ -815,7 +879,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                   ))}
                 </div>
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                  <span className="mb-1 block text-[12px] text-[#8E8E93]">
                     {t.studio.reflPlacement}
                   </span>
                   <select
@@ -940,7 +1004,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
               />
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                  <span className="mb-1 block text-[12px] text-[#8E8E93]">
                     {t.studio.wallColor}
                   </span>
                   <input
@@ -960,7 +1024,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                  <span className="mb-1 block text-[12px] text-[#8E8E93]">
                     {t.studio.ceilColor}
                   </span>
                   <input
@@ -981,7 +1045,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                 </label>
               </div>
               <label className="block">
-                <span className="mb-1 block text-[11.5px] text-[#6E6E73]">
+                <span className="mb-1 block text-[12px] text-[#8E8E93]">
                   {t.studio.wallSurface}
                 </span>
                 <select
@@ -1016,7 +1080,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
           {openSections.camera ? (
             <div className="space-y-3.5 px-4 pb-5 pt-0.5">
               <div>
-                <span className="mb-1.5 block text-[11.5px] text-[#6E6E73]">{t.studio.lenses}</span>
+                <span className="mb-1.5 block text-[12px] text-[#8E8E93]">{t.studio.lenses}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {[24, 35, 40, 50, 70].map((fl) => (
                     <button
@@ -1051,7 +1115,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                 }
               />
               <div>
-                <span className="mb-1.5 block text-[11.5px] text-[#6E6E73]">{t.studio.iso}</span>
+                <span className="mb-1.5 block text-[12px] text-[#8E8E93]">{t.studio.iso}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {[100, 200, 400, 800, 1600].map((iso) => (
                     <button

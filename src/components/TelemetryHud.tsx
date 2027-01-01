@@ -30,10 +30,10 @@ export function TelemetryHud({ evaluation, glassesOn }: TelemetryHudProps) {
           onClick={() => openGlossary('key-fill-ratio')}
           className="shrink-0 border-b border-r border-[#1C1C1E] px-3 py-2 text-left hover:bg-[#0A0A0C] sm:px-3.5 sm:py-2.5"
         >
-          <span className="font-mono-tech block text-[10px] uppercase tracking-[0.06em] text-[#6E6E73]">
+          <span className="font-mono-tech block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]">
             {t.studio.metricRatio}
           </span>
-          <span className="font-mono-tech text-[13px] font-medium text-[#F5F5F7]">
+          <span className="font-mono-tech text-[13.5px] font-medium text-[#F5F5F7]">
             {evaluation.radiosity.keyFillRatioLabel}
           </span>
         </button>
@@ -43,10 +43,10 @@ export function TelemetryHud({ evaluation, glassesOn }: TelemetryHudProps) {
           onClick={() => openGlossary('angular-size')}
           className="shrink-0 border-b border-r border-[#1C1C1E] px-3 py-2 text-left hover:bg-[#0A0A0C] sm:px-3.5 sm:py-2.5"
         >
-          <span className="font-mono-tech block text-[10px] uppercase tracking-[0.06em] text-[#6E6E73]">
+          <span className="font-mono-tech block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]">
             {t.studio.metricSoftness}
           </span>
-          <span className="font-mono-tech text-[13px] font-medium text-[#F5F5F7]">
+          <span className="font-mono-tech text-[13.5px] font-medium text-[#F5F5F7]">
             {effAngle.toFixed(0)}° <span className="font-normal text-[#A1A1A6]">{t.softnessLabels[softBand]}</span>
           </span>
         </button>
@@ -56,11 +56,11 @@ export function TelemetryHud({ evaluation, glassesOn }: TelemetryHudProps) {
           onClick={() => openGlossary('inverse-square-law')}
           className="shrink-0 border-b border-r border-[#1C1C1E] px-3 py-2 text-left hover:bg-[#0A0A0C] sm:px-3.5 sm:py-2.5"
         >
-          <span className="font-mono-tech block text-[10px] uppercase tracking-[0.06em] text-[#6E6E73]">
+          <span className="font-mono-tech block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]">
             {t.studio.metricFalloff}
           </span>
           <span
-            className={`font-mono-tech text-[13px] font-medium ${
+            className={`font-mono-tech text-[13.5px] font-medium ${
               evaluation.backgroundFalloffEv >= 2.2
                 ? 'text-[#5CC994]'
                 : evaluation.backgroundFalloffEv >= 1.0
@@ -82,11 +82,11 @@ export function TelemetryHud({ evaluation, glassesOn }: TelemetryHudProps) {
             onClick={() => openGlossary('guide-number')}
             className="shrink-0 border-b border-r border-[#1C1C1E] px-3 py-2 text-left hover:bg-[#0A0A0C] sm:px-3.5 sm:py-2.5"
           >
-            <span className="font-mono-tech block text-[10px] uppercase tracking-[0.06em] text-[#6E6E73]">
+            <span className="font-mono-tech block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]">
               {t.studio.metricPower(l.lightId)}
             </span>
             <span
-              className={`font-mono-tech text-[13px] font-medium ${
+              className={`font-mono-tech text-[13.5px] font-medium ${
                 l.exposure.status === 'optimal'
                   ? 'text-[#5CC994]'
                   : l.exposure.status === 'underpowered'
@@ -105,11 +105,11 @@ export function TelemetryHud({ evaluation, glassesOn }: TelemetryHudProps) {
             onClick={() => openGlossary('bounce-patch')}
             className="shrink-0 border-b border-r border-[#1C1C1E] px-3 py-2 text-left hover:bg-[#0A0A0C] sm:px-3.5 sm:py-2.5"
           >
-            <span className="font-mono-tech block text-[10px] uppercase tracking-[0.06em] text-[#6E6E73]">
+            <span className="font-mono-tech block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]">
               {t.studio.metricBounce}
             </span>
             <span
-              className={`font-mono-tech text-[13px] font-medium ${
+              className={`font-mono-tech text-[13.5px] font-medium ${
                 pk.bounce.steepOverhead ? 'text-[#E06C65]' : 'text-[#5CC994]'
               }`}
             >
@@ -124,11 +124,11 @@ export function TelemetryHud({ evaluation, glassesOn }: TelemetryHudProps) {
             onClick={() => openGlossary('family-of-angles')}
             className="shrink-0 border-b border-r border-[#1C1C1E] px-3 py-2 text-left hover:bg-[#0A0A0C] sm:px-3.5 sm:py-2.5"
           >
-            <span className="font-mono-tech block text-[10px] uppercase tracking-[0.06em] text-[#6E6E73]">
+            <span className="font-mono-tech block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]">
               {t.studio.metricGlare}
             </span>
             <span
-              className={`font-mono-tech text-[13px] font-medium ${
+              className={`font-mono-tech text-[13.5px] font-medium ${
                 !worstGlare
                   ? 'text-[#5CC994]'
                   : worstGlare.severity === 'direct-glare'
@@ -148,20 +148,19 @@ export function TelemetryHud({ evaluation, glassesOn }: TelemetryHudProps) {
 
       {evaluation.warnings.length > 0 ? (
         <div className="border-t border-[#1C1C1E] px-3.5 py-2 text-[12.5px] leading-snug text-[#D1D1D6]">
-          <span
-            className="font-medium"
-            style={{
-              color:
-                evaluation.warnings[0].severity === 'warn'
-                  ? '#E06C65'
-                  : evaluation.warnings[0].severity === 'caution'
-                    ? '#E09F5A'
-                    : '#A1A1A6',
-            }}
-          >
-            {evaluation.warnings[0].title}
-          </span>
-          {evaluation.warnings[0].fix ? ` — ${evaluation.warnings[0].fix}` : ''}
+          {evaluation.warnings.slice(0, 1).map((w) => (
+            <div key={w.code}>
+              <span className={w.severity === 'warn' ? 'text-[#E06C65]' : 'text-[#D89B58]'}>
+                {w.title}
+              </span>
+              {w.fix ? <span className="text-[#A1A1A6]"> — {w.fix}</span> : null}
+            </div>
+          ))}
+          {evaluation.warnings.length > 1 ? (
+            <span className="font-mono-tech mt-0.5 inline-block text-[11px] text-[#8E8E93]">
+              {t.studio.moreWarnings(evaluation.warnings.length - 1)}
+            </span>
+          ) : null}
         </div>
       ) : null}
     </div>

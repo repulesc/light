@@ -252,9 +252,19 @@ describe('Optical Physics Engine', () => {
       expect(standDiffuser).toBe(false);
     }
 
+    const allowedCats = new Set(['window', 'bounce', 'single-strobe', 'two-source']);
+    const catCounts: Record<string, number> = {};
     for (const s of LIGHTING_SETUPS) {
+      expect(allowedCats.has(s.category)).toBe(true);
+      catCounts[s.category] = (catCounts[s.category] ?? 0) + 1;
       expect(SETUPS_HU[s.id]).toBeDefined();
     }
+    expect(catCounts).toEqual({
+      window: 5,
+      bounce: 4,
+      'single-strobe': 12,
+      'two-source': 6,
+    });
 
     for (const g of SUBJECT_TRAIT_GUIDES) {
       for (const sid of g.linkedSetupIds) {

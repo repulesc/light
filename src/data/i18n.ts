@@ -14,6 +14,12 @@ export interface Translations {
     resultsCount: (n: number) => string;
     all: string;
     myGear: string;
+    myKitShort: string;
+    roomNoteAdapt: string;
+    roomNoteConflict: string;
+    reasonCeilingSteep: string;
+    reasonStandAdapt: string;
+    reasonWallCast: string;
     saved: string;
     noResults: string;
     resetFilters: string;
@@ -59,6 +65,8 @@ export interface Translations {
   };
   studio: {
     backToAtlas: string;
+    prevSetup: string;
+    nextSetup: string;
     presetAria: string;
     pickerTitle: string;
     pickerSearch: string;
@@ -71,6 +79,7 @@ export interface Translations {
     viewMenu: string;
     glasses: string;
     guides: string;
+    language: string;
     resetOrbit: string;
     moreControls: string;
     lessControls: string;
@@ -164,6 +173,8 @@ export interface Translations {
   subjects: {
     title: string;
     subtitle: string;
+    groupGeometry: string;
+    groupSkin: string;
     checklistTitle: string;
     checklistIntro: string;
     opticalCause: string;
@@ -256,6 +267,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       resultsCount: (n) => `${n} setups`,
       all: 'All',
       myGear: 'My Gear',
+      myKitShort: 'My Kit',
+      roomNoteAdapt: 'Adapt for room',
+      roomNoteConflict: 'Needs additional gear',
+      reasonCeilingSteep: 'Steep ceiling bounce in active room',
+      reasonStandAdapt: '1-stand workaround',
+      reasonWallCast: 'Wall color cast risk',
       saved: 'Saved',
       noResults: 'No setups match this filter.',
       resetFilters: 'Reset filters',
@@ -301,6 +318,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     },
     studio: {
       backToAtlas: 'Back to Atlas',
+      prevSetup: 'Previous setup',
+      nextSetup: 'Next setup',
       presetAria: 'Choose lighting preset',
       pickerTitle: 'Lighting Presets',
       pickerSearch: 'Filter presets…',
@@ -313,6 +332,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       viewMenu: 'View',
       glasses: 'Eyeglasses',
       guides: 'Light Guides',
+      language: 'Language',
       resetOrbit: 'Reset View',
       moreControls: 'More · Unit, Mount, Gel, Feather',
       lessControls: 'Hide extra controls',
@@ -334,7 +354,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       azimuth: 'Azimuth (L ↔ R)',
       elevation: 'Elevation',
       distance: 'Distance',
-      bounceShift: 'Bounce Shift',
+      bounceShift: 'Bounce Aim (Back ↔ Front)',
       zoomHead: 'Flash Zoom',
       feather: 'Feather',
       relPower: 'Power Offset',
@@ -415,20 +435,22 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     },
     subjects: {
       title: 'Subjects',
-      subtitle: 'Optical rules for real faces, skin, and glasses.',
-      checklistTitle: 'Before Moving a Light',
+      subtitle: 'Optical diagnosis for real faces, skin texture, and eyewear.',
+      groupGeometry: 'Facial Geometry',
+      groupSkin: 'Skin & Presence',
+      checklistTitle: 'Before Blaming the Light',
       checklistIntro: 'Check these four non-lighting factors first:',
       opticalCause: 'Optical Cause',
       doThis: 'Adjust',
       avoid: 'Avoid',
       ruleOfThumb: 'Key Rule',
-      openInStudio: 'Open in 3D Studio',
+      openInStudio: 'Test in 3D Studio',
       glareBadge: 'Glare check',
       close: 'Close',
     },
     kit: {
       title: 'Profile',
-      subtitle: 'Gear mounting, saved rooms, custom presets, and language.',
+      subtitle: 'Gear mounting, saved rooms, and custom presets.',
       resetKit: 'Reset',
       langTitle: 'Language',
       langDesc: 'Switch interface, breakdowns, and glossary between English and Hungarian.',
@@ -486,16 +508,14 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     categories: {
       window: 'Window',
       bounce: 'Bounce',
-      editorial: 'Editorial',
-      classical: 'Classical',
-      'two-light': '2-Light',
+      'single-strobe': 'Single Light',
+      'two-source': 'Two Lights',
     },
     categoryHeadings: {
       window: 'Natural & Window',
       bounce: 'Room Bounce',
-      editorial: 'Editorial & Fine Art',
-      classical: 'Classical Studio',
-      'two-light': 'Two-Light Craft',
+      'single-strobe': 'Single Direct Strobe',
+      'two-source': 'Two-Source & Mixed',
     },
     bounceLabels: {
       none: 'Direct',
@@ -571,6 +591,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       resultsCount: (n) => `${n} beállítás`,
       all: 'Mind',
       myGear: 'Saját cucc',
+      myKitShort: 'Saját',
+      roomNoteAdapt: 'Szobához igazítandó',
+      roomNoteConflict: 'Extra felszerelés kell',
+      reasonCeilingSteep: 'Meredek plafon-visszaverés ebben a szobában',
+      reasonStandAdapt: '1 állványos adaptálás',
+      reasonWallCast: 'Falszín-elmosódás veszély',
       saved: 'Mentett',
       noResults: 'Nincs találat erre a szűrésre.',
       resetFilters: 'Szűrők törlése',
@@ -616,6 +642,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     },
     studio: {
       backToAtlas: 'Vissza az Atlaszhoz',
+      prevSetup: 'Előző beállítás',
+      nextSetup: 'Következő beállítás',
       presetAria: 'Fénybeállítás választása',
       pickerTitle: 'Fénybeállítások',
       pickerSearch: 'Keresés…',
@@ -628,6 +656,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       viewMenu: 'Nézet',
       glasses: 'Szemüveg',
       guides: 'Segédvonalak',
+      language: 'Nyelv',
       resetOrbit: 'Alapnézet',
       moreControls: 'Tovább · Vaku, Rögzítés, Szűrő, Elforgatás',
       lessControls: 'Extra beállítások elrejtése',
@@ -649,7 +678,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       azimuth: 'Szög (B ↔ J)',
       elevation: 'Magasság',
       distance: 'Távolság',
-      bounceShift: 'Folt eltolás',
+      bounceShift: 'Visszaverési pont (hátul ↔ elöl)',
       zoomHead: 'Vaku zoom',
       feather: 'Elforgatás',
       relPower: 'Erő arány',
@@ -730,20 +759,22 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     },
     subjects: {
       title: 'Arcok',
-      subtitle: 'Optikai szabályok valós arcokra, bőrtípusokra és szemüvegre.',
-      checklistTitle: 'Mielőtt a vakuhoz nyúlsz',
+      subtitle: 'Optikai diagnosztika valós arcokra, bőrtípusokra és szemüvegre.',
+      groupGeometry: 'Arcforma',
+      groupSkin: 'Bőr és jelenlét',
+      checklistTitle: 'Mielőtt a fényt hibáznád',
       checklistIntro: 'Nézd meg előbb ezt a négy nem-világítási tényezőt:',
       opticalCause: 'Optikai ok',
       doThis: 'Ezt tedd',
       avoid: 'Kerüld',
       ruleOfThumb: 'Alapszabály',
-      openInStudio: 'Megnyitás 3D Stúdióban',
+      openInStudio: 'Próba 3D Stúdióban',
       glareBadge: 'Csillanás',
       close: 'Bezárás',
     },
     kit: {
       title: 'Profil',
-      subtitle: 'Felszerelés, rögzítések, szobák, mentett beállítások és nyelv.',
+      subtitle: 'Felszerelés, rögzítések, szobák és mentett beállítások.',
       resetKit: 'Alapérték',
       langTitle: 'Nyelv',
       langDesc: 'Teljes felület, elemzések és szótár váltása magyar és angol között.',
@@ -799,18 +830,16 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       parseError: 'Nem sikerült beolvasni a JSON-t',
     },
     categories: {
-      window: 'Ablak',
-      bounce: 'Visszaverés',
-      editorial: 'Szerkesztői',
-      classical: 'Klasszikus',
-      'two-light': '2 vaku',
+      window: 'Ablakfény',
+      bounce: 'Visszavert',
+      'single-strobe': 'Egy vaku',
+      'two-source': 'Két fény',
     },
     categoryHeadings: {
-      window: 'Természetes és ablakfény',
-      bounce: 'Szobai visszaverések',
-      editorial: 'Szerkesztői és művészi',
-      classical: 'Klasszikus műtermi',
-      'two-light': 'Kétfényes portré',
+      window: 'Természetes ablakfény',
+      bounce: 'Visszavert szobafény',
+      'single-strobe': 'Egy közvetlen vaku',
+      'two-source': 'Kétfényes és kevert',
     },
     bounceLabels: {
       none: 'Közvetlen',

@@ -12,77 +12,15 @@ export interface HeadAssembly {
 
 const MAX_CATCHLIGHT_SOURCES = 4;
 
-/**
- * Extracts only the largest connected vertex component from the single merged mesh
- * inside Blender Studio's `bust.glb` (drops the 2 low-poly eyeball spheres cleanly
- * while keeping head, open eyelids, neck, collarbones, and shoulders intact).
- */
-function keepLargestComponent(geometry: THREE.BufferGeometry): void {
-  const indexAttr = geometry.getIndex();
-  const posAttr = geometry.getAttribute('position');
-  if (!indexAttr || !posAttr) return;
-
-  const vertCount = posAttr.count;
-  const parent = new Int32Array(vertCount);
-  const rank = new Uint8Array(vertCount);
-  for (let i = 0; i < vertCount; i++) parent[i] = i;
-
-  const find = (x: number): number => {
-    while (parent[x] !== x) {
-      parent[x] = parent[parent[x]];
-      x = parent[x];
-    }
-    return x;
-  };
-  const union = (a: number, b: number) => {
-    const ra = find(a);
-    const rb = find(b);
-    if (ra === rb) return;
-    if (rank[ra] < rank[rb]) {
-      parent[ra] = rb;
-    } else if (rank[ra] > rank[rb]) {
-      parent[rb] = ra;
-    } else {
-      parent[rb] = ra;
-      rank[ra]++;
-    }
-  };
-
-  const idx = indexAttr.array;
-  for (let i = 0; i < idx.length; i += 3) {
-    const a = idx[i];
-    const b = idx[i + 1];
-    const c = idx[i + 2];
-    union(a, b);
-    union(b, c);
-  }
-
-  const counts = new Map<number, number>();
-  let bestRoot = 0;
-  let bestCount = -1;
-  for (let i = 0; i < vertCount; i++) {
-    const r = find(i);
-    const n = (counts.get(r) ?? 0) + 1;
-    counts.set(r, n);
-    if (n > bestCount) {
-      bestCount = n;
-      bestRoot = r;
-    }
-  }
-
-  const kept: number[] = [];
-  for (let i = 0; i < idx.length; i += 3) {
-    if (find(idx[i]) === bestRoot) {
-      kept.push(idx[i], idx[i + 1], idx[i + 2]);
-    }
-  }
-  geometry.setIndex(kept);
-  geometry.computeVertexNormals();
-}
+// Verified output metrics from MakeHuman hm08 CC0 Bust Compiler (build_bust.py)
+const EYE_HALF_SEP = 0.02952;
+const EYE_Z = 0.0718;
+const EYE_RADIUS = 0.0133;
 
 /**
- * Creates a high-precision front-projected eye texture (warm sclera, subtle lid shadow,
- * dark limbal ring, fibrous slate-hazel iris, and velvety deep-black pupil).
+ * Creates a high-precision front-projected portrait eye texture:
+ * muted warm sclera with natural corner shading, curved upper-eyelid occlusion,
+ * dark limbal ring, fibrous slate-hazel iris, and velvety deep pupil.
  * Paired with planar +Z UVs so there is ZERO pole pinching at the pupil.
  */
 function createEyeTexture(): THREE.CanvasTexture {
@@ -95,60 +33,72 @@ function createEyeTexture(): THREE.CanvasTexture {
   const cy = size / 2;
   const rSphere = size / 2;
 
-  // Base warm sclera
-  const scleraGrad = ctx.createRadialGradient(cx, cy, rSphere * 0.12, cx, cy, rSphere);
-  scleraGrad.addColorStop(0, '#dad4cc');
-  scleraGrad.addColorStop(0.58, '#cbc4ba');
-  scleraGrad.addColorStop(0.84, '#afa69c');
-  scleraGrad.addColorStop(1, '#857b72');
+  // Muted warm sclera (never glows artificial white)
+  const scleraGrad = ctx.createRadialGradient(cx, cy, rSphere * 0.14, cx, cy, rSphere);
+  scleraGrad.addColorStop(0, '#d2cac1');
+  scleraGrad.addColorStop(0.50, '#c4bbb1');
+  scleraGrad.addColorStop(0.76, '#a49990');
+  scleraGrad.addColorStop(1, '#756b64');
   ctx.fillStyle = scleraGrad;
   ctx.fillRect(0, 0, size, size);
 
-  // Subtle sclera ambient shadow under upper eyelid
-  const lidShadow = ctx.createLinearGradient(0, cy - rSphere * 0.85, 0, cy - rSphere * 0.15);
-  lidShadow.addColorStop(0, 'rgba(32, 26, 22, 0.42)');
-  lidShadow.addColorStop(0.55, 'rgba(38, 32, 28, 0.16)');
-  lidShadow.addColorStop(1, 'rgba(38, 32, 28, 0)');
-  ctx.fillStyle = lidShadow;
-  ctx.fillRect(0, 0, size, size);
+  // Subtle sclera vascular warmth at outer corners
+  for (const dir of [-1, 1]) {
+    const corner = ctx.createRadialGradient(
+      cx + dir * rSphere * 0.72,
+      cy,
+      rSphere * 0.04,
+      cx + dir * rSphere * 0.72,
+      cy,
+      rSphere * 0.42,
+    );
+    corner.addColorStop(0, 'rgba(130, 96, 90, 0.24)');
+    corner.addColorStop(1, 'rgba(130, 96, 90, 0)');
+    ctx.fillStyle = corner;
+    ctx.fillRect(0, 0, size, size);
+  }
 
-  // Human iris diameter ~11.2 mm on 24 mm eyeball => sin(asin) ~0.467 of sphere radius
-  const irisR = rSphere * 0.485;
-  const pupilR = rSphere * 0.195;
+  // Human iris diameter ~11.4 mm on ~26-27 mm cornea fit
+  const irisR = rSphere * 0.445;
+  const pupilR = rSphere * 0.178;
 
-  // Soft corneal edge transition
-  const rimGrad = ctx.createRadialGradient(cx, cy, irisR * 0.9, cx, cy, irisR * 1.07);
-  rimGrad.addColorStop(0, 'rgba(20, 26, 30, 0.9)');
-  rimGrad.addColorStop(0.6, 'rgba(32, 38, 42, 0.35)');
-  rimGrad.addColorStop(1, 'rgba(32, 38, 42, 0)');
+  // Soft corneal edge transition into sclera
+  const rimGrad = ctx.createRadialGradient(cx, cy, irisR * 0.88, cx, cy, irisR * 1.09);
+  rimGrad.addColorStop(0, 'rgba(16, 20, 24, 0.94)');
+  rimGrad.addColorStop(0.55, 'rgba(30, 35, 38, 0.42)');
+  rimGrad.addColorStop(1, 'rgba(30, 35, 38, 0)');
   ctx.fillStyle = rimGrad;
   ctx.beginPath();
-  ctx.arc(cx, cy, irisR * 1.07, 0, Math.PI * 2);
+  ctx.arc(cx, cy, irisR * 1.09, 0, Math.PI * 2);
   ctx.fill();
 
-  // Dark slate-hazel iris base (dark enough for catchlights to pop crisply)
-  const irisGrad = ctx.createRadialGradient(cx, cy, pupilR * 0.95, cx, cy, irisR);
-  irisGrad.addColorStop(0, '#4f544e');
-  irisGrad.addColorStop(0.28, '#41494a');
-  irisGrad.addColorStop(0.76, '#2a333b');
-  irisGrad.addColorStop(0.93, '#171e24');
-  irisGrad.addColorStop(1, '#11161b');
+  // Dark slate-hazel iris base (deep tone so catchlights & caustics read authentically)
+  const irisGrad = ctx.createRadialGradient(cx, cy, pupilR * 0.9, cx, cy, irisR);
+  irisGrad.addColorStop(0, '#4c463d');
+  irisGrad.addColorStop(0.24, '#3f4746');
+  irisGrad.addColorStop(0.72, '#273138');
+  irisGrad.addColorStop(0.92, '#141a20');
+  irisGrad.addColorStop(1, '#0d1216');
   ctx.fillStyle = irisGrad;
   ctx.beginPath();
   ctx.arc(cx, cy, irisR, 0, Math.PI * 2);
   ctx.fill();
 
-  // Subtle radial iris crypts / fibers
+  // Radial iris crypts / stroma fibers
   ctx.save();
   ctx.translate(cx, cy);
-  for (let i = 0; i < 96; i++) {
-    const a = (i / 96) * Math.PI * 2;
-    const wobble = Math.sin(i * 7.3) * 0.03;
-    const lenInner = pupilR * (1.06 + 0.08 * Math.sin(i * 5.1));
-    const lenOuter = irisR * (0.86 + 0.08 * Math.cos(i * 3.7));
+  for (let i = 0; i < 120; i++) {
+    const a = (i / 120) * Math.PI * 2;
+    const wobble = Math.sin(i * 7.3) * 0.028;
+    const lenInner = pupilR * (1.06 + 0.10 * Math.sin(i * 5.1));
+    const lenOuter = irisR * (0.85 + 0.09 * Math.cos(i * 3.7));
     ctx.strokeStyle =
-      i % 2 === 0 ? 'rgba(130, 140, 134, 0.14)' : 'rgba(18, 22, 26, 0.22)';
-    ctx.lineWidth = i % 3 === 0 ? 1.8 : 1.1;
+      i % 3 === 0
+        ? 'rgba(148, 152, 138, 0.16)'
+        : i % 2 === 0
+          ? 'rgba(92, 108, 112, 0.15)'
+          : 'rgba(14, 18, 22, 0.28)';
+    ctx.lineWidth = i % 4 === 0 ? 1.9 : 1.1;
     ctx.beginPath();
     ctx.moveTo(Math.cos(a) * lenInner, Math.sin(a) * lenInner);
     ctx.lineTo(Math.cos(a + wobble) * lenOuter, Math.sin(a + wobble) * lenOuter);
@@ -157,21 +107,43 @@ function createEyeTexture(): THREE.CanvasTexture {
   ctx.restore();
 
   // Crisp limbal ring
-  ctx.strokeStyle = 'rgba(14, 18, 22, 0.72)';
-  ctx.lineWidth = rSphere * 0.032;
+  ctx.strokeStyle = 'rgba(10, 14, 18, 0.80)';
+  ctx.lineWidth = rSphere * 0.036;
   ctx.beginPath();
   ctx.arc(cx, cy, irisR * 0.985, 0, Math.PI * 2);
   ctx.stroke();
 
   // Deep velvety pupil
   const pupGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, pupilR * 1.12);
-  pupGrad.addColorStop(0, '#030405');
-  pupGrad.addColorStop(0.84, '#050608');
-  pupGrad.addColorStop(1, 'rgba(5, 6, 8, 0)');
+  pupGrad.addColorStop(0, '#020304');
+  pupGrad.addColorStop(0.84, '#040507');
+  pupGrad.addColorStop(1, 'rgba(4, 5, 7, 0)');
   ctx.fillStyle = pupGrad;
   ctx.beginPath();
   ctx.arc(cx, cy, pupilR * 1.12, 0, Math.PI * 2);
   ctx.fill();
+
+  // Curved natural upper-eyelid cast shadow (top ~28% of sclera & upper iris)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, size, size);
+  ctx.clip();
+  const upperLid = ctx.createRadialGradient(cx, cy + rSphere * 0.34, rSphere * 0.38, cx, cy - rSphere * 0.42, rSphere * 1.05);
+  upperLid.addColorStop(0, 'rgba(20, 16, 14, 0)');
+  upperLid.addColorStop(0.62, 'rgba(20, 16, 14, 0.14)');
+  upperLid.addColorStop(0.80, 'rgba(18, 14, 12, 0.46)');
+  upperLid.addColorStop(1, 'rgba(16, 12, 10, 0.72)');
+  ctx.fillStyle = upperLid;
+  ctx.fillRect(0, 0, size, cy + rSphere * 0.05);
+
+  // Subtle lower-lid contact rim shadow
+  const lowerLid = ctx.createLinearGradient(0, cy + rSphere * 0.25, 0, size);
+  lowerLid.addColorStop(0, 'rgba(18, 14, 12, 0)');
+  lowerLid.addColorStop(0.55, 'rgba(18, 14, 12, 0.16)');
+  lowerLid.addColorStop(1, 'rgba(18, 14, 12, 0.48)');
+  ctx.fillStyle = lowerLid;
+  ctx.fillRect(0, cy + rSphere * 0.25, size, size);
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -193,8 +165,7 @@ function createPlanarEyeGeometry(radius: number): THREE.SphereGeometry {
     if (z >= -radius * 0.15) {
       uv.setXY(i, 0.5 + x / (radius * 2), 0.5 + y / (radius * 2));
     } else {
-      // Push rear vertices to sclera edge color
-      uv.setXY(i, 0.05, 0.05);
+      uv.setXY(i, 0.04, 0.04);
     }
   }
   uv.needsUpdate = true;
@@ -224,6 +195,8 @@ const CATCHLIGHT_FRAG = /* glsl */ `
   uniform vec3 uWinRight[${MAX_CATCHLIGHT_SOURCES}];
   uniform vec3 uWinUp[${MAX_CATCHLIGHT_SOURCES}];
   uniform vec2 uWinHalf[${MAX_CATCHLIGHT_SOURCES}];
+  uniform vec3 uKeyDir;
+  uniform float uHasKey;
 
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
@@ -231,33 +204,60 @@ const CATCHLIGHT_FRAG = /* glsl */ `
 
   void main() {
     vec3 lN = normalize(vLocalNormal);
-    float corneaMask = smoothstep(0.42, 0.62, lN.z);
+    float corneaMask = smoothstep(0.38, 0.60, lN.z);
     if (corneaMask <= 0.001) discard;
+
+    // Curved upper-eyelid & lower-eyelid occlusion across the corneal dome
+    float lidCurve = 0.24 - 0.18 * lN.x * lN.x;
+    float upperLidClip = 1.0 - smoothstep(lidCurve - 0.04, lidCurve + 0.08, lN.y);
+    float lowerLidClip = smoothstep(-0.34, -0.22, lN.y);
+    float lidMask = upperLidClip * lowerLidClip;
 
     vec3 N = normalize(vWorldNormal);
     vec3 V = normalize(cameraPosition - vWorldPos);
     vec3 R = reflect(-V, N);
-    float fresnel = 0.38 + 0.62 * pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    float ndotv = max(dot(N, V), 0.0);
+
+    // Physical Schlick Fresnel (cornea F0 = 0.032)
+    float fresnel = 0.032 + 0.968 * pow(1.0 - ndotv, 5.0);
+    float reflBoost = 0.34 + 0.66 * pow(1.0 - ndotv, 3.0);
 
     vec3 col = vec3(0.0);
+
+    // Subtle dim room/horizon sheen across wet corneal dome so dark eyes still read alive
+    float skyBias = smoothstep(-0.2, 0.65, R.y);
+    vec3 envSheen = mix(vec3(0.015, 0.015, 0.018), vec3(0.085, 0.095, 0.115), skyBias);
+    col += envSheen * fresnel * 1.45 * lidMask;
+
+    // Opposite-side warm internal iris caustic crescent (real concave cornea focusing!)
+    if (uHasKey > 0.5) {
+      float radial = length(lN.xy);
+      float irisRing = smoothstep(0.15, 0.24, radial) * (1.0 - smoothstep(0.36, 0.46, radial));
+      vec2 key2D = normalize(vec2(uKeyDir.x, uKeyDir.y) + vec2(0.0001));
+      vec2 p2D = normalize(lN.xy + vec2(0.0001));
+      float opp = max(0.0, dot(p2D, -key2D));
+      float caustic = irisRing * pow(opp, 2.4) * smoothstep(0.75, 0.92, lN.z) * 0.22;
+      col += vec3(0.55, 0.46, 0.34) * caustic * lidMask;
+    }
+
     for (int i = 0; i < ${MAX_CATCHLIGHT_SOURCES}; i++) {
       if (i >= uCount) break;
       vec3 toL = uPos[i] - vWorldPos;
       float d = length(toL);
       vec3 L = toL / max(d, 0.001);
 
-      // Physical brow-ridge occlusion above ~44-58 deg overhead
+      // Physical brow-ridge & upper-lid occlusion above ~40-52 deg overhead
       float elev = asin(clamp(L.y, -1.0, 1.0));
-      float browMask = 1.0 - smoothstep(0.76, 1.02, elev);
+      float browMask = 1.0 - smoothstep(0.68, 0.92, elev);
 
       float hit = 0.0;
       if (uShape[i] < 0.5) {
         // Round direct strobe / diffuser / compact flash catchlight
         float ang = acos(clamp(dot(R, L), -1.0, 1.0));
-        float r = clamp(uAngRad[i] * 0.58, 0.06, 0.42);
-        hit = 1.0 - smoothstep(r * 0.78, r * 1.06, ang);
+        float r = clamp(uAngRad[i] * 0.52, 0.042, 0.38);
+        hit = 1.0 - smoothstep(r * 0.72, r * 1.06, ang);
       } else if (uShape[i] < 1.5) {
-        // Rectangular window reflection via ray-plane intersection
+        // Perspective-projected rectangular window reflection via ray-plane intersection
         vec3 winN = normalize(cross(uWinRight[i], uWinUp[i]));
         if (dot(winN, vWorldPos - uPos[i]) < 0.0) winN = -winN;
         float denom = dot(R, winN);
@@ -268,31 +268,33 @@ const CATCHLIGHT_FRAG = /* glsl */ `
             vec3 rel = p - uPos[i];
             float u = abs(dot(rel, uWinRight[i])) / max(uWinHalf[i].x, 0.05);
             float v = abs(dot(rel, uWinUp[i])) / max(uWinHalf[i].y, 0.05);
-            float rectHit = (1.0 - smoothstep(0.84, 1.05, u)) * (1.0 - smoothstep(0.84, 1.05, v));
-            hit = rectHit;
+            float rectHit = (1.0 - smoothstep(0.84, 1.04, u)) * (1.0 - smoothstep(0.84, 1.04, v));
+            // Subtle dark window mullion cross-bar for unmistakable realistic window reflection
+            float mullion = smoothstep(0.018, 0.055, u) * smoothstep(0.018, 0.055, v);
+            hit = rectHit * mix(0.45, 1.0, mullion);
           }
         }
       } else {
         // Soft virtual wall/ceiling bounce patch (wider Gaussian-feathered arc)
         float ang = acos(clamp(dot(R, L), -1.0, 1.0));
-        float r = clamp(uAngRad[i] * 0.65, 0.14, 0.58);
-        hit = exp(-pow(ang / max(r, 0.01), 2.2)) * 0.85;
+        float r = clamp(uAngRad[i] * 0.62, 0.13, 0.52);
+        hit = exp(-pow(ang / max(r, 0.01), 2.15)) * 0.85;
       }
 
-      col += uColor[i] * hit * uIntensity[i] * browMask;
+      col += uColor[i] * hit * uIntensity[i] * browMask * reflBoost * lidMask;
     }
 
-    vec3 outCol = col * corneaMask * fresnel;
+    vec3 outCol = col * corneaMask;
     float peak = max(outCol.r, max(outCol.g, outCol.b));
-    if (peak <= 0.005) discard;
+    if (peak <= 0.004) discard;
     gl_FragColor = vec4(outCol, 1.0);
   }
 `;
 
 /**
- * Loads the Blender Studio Human Base Meshes v1.4.1 CC0 bust (`./models/bust.glb`),
- * strips low-poly baked eyeball spheres, replaces them with high-precision planar-UV eyes
- * plus a physical additive corneal catchlight shader driven directly by SceneEvaluation.
+ * Loads the MakeHuman hm08 CC0 portrait bust (`./models/bust.glb`) with baked 256-ray
+ * vertex ambient occlusion (`COLOR_0`), warm gallery clay + subsurface terminator scatter,
+ * custom planar-UV eyes, and a physical wet-cornea catchlight & caustic shader.
  * Eye midpoint is aligned to local (0, 0, +0.072).
  */
 export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
@@ -301,7 +303,7 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
 
   const disposables: Array<{ dispose: () => void }> = [];
 
-  // Sleek gallery bust socle sitting cleanly below bust.glb's chest base (y_min = -0.253)
+  // Sleek gallery bust socle sitting cleanly beneath MakeHuman bust sternum (y_min = -0.3582)
   const plinthMat = new THREE.MeshStandardMaterial({
     color: 0x16161b,
     roughness: 0.72,
@@ -314,38 +316,38 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
   });
   disposables.push(plinthMat, collarMat);
 
-  // Recessed inner support stem tucked cleanly inside hollow lower chest (top y = -0.225)
+  // Recessed inner support stem tucked cleanly inside flat museum bust base
   const stemGeom = new THREE.CylinderGeometry(0.044, 0.048, 0.14, 40);
   const stem = new THREE.Mesh(stemGeom, collarMat);
-  stem.position.set(0, -0.295, -0.024);
+  stem.position.set(0, -0.345, -0.016);
   stem.castShadow = true;
   stem.receiveShadow = true;
 
   const collarGeom = new THREE.CylinderGeometry(0.072, 0.080, 0.026, 48);
   const collar = new THREE.Mesh(collarGeom, collarMat);
-  collar.position.set(0, -0.375, -0.024);
+  collar.position.set(0, -0.425, -0.016);
   collar.castShadow = true;
   collar.receiveShadow = true;
 
-  const columnGeom = new THREE.CylinderGeometry(0.058, 0.066, 1.55, 36);
+  const columnGeom = new THREE.CylinderGeometry(0.058, 0.066, 1.50, 36);
   const column = new THREE.Mesh(columnGeom, plinthMat);
-  column.position.set(0, -1.16, -0.024);
+  column.position.set(0, -1.185, -0.016);
   column.receiveShadow = true;
 
   root.add(stem, collar, column);
   disposables.push(stemGeom, collarGeom, columnGeom);
 
-  // High-precision optical eyeballs + additive corneal catchlight shells
+  // High-precision optical eyeballs + additive wet-cornea catchlight shells
   const eyeTex = createEyeTexture();
-  const eyeGeom = createPlanarEyeGeometry(0.0120);
+  const eyeGeom = createPlanarEyeGeometry(EYE_RADIUS);
   const eyeMat = new THREE.MeshPhysicalMaterial({
     map: eyeTex,
-    roughness: 0.18,
+    roughness: 0.20,
     metalness: 0.0,
     clearcoat: 0.85,
-    clearcoatRoughness: 0.05,
+    clearcoatRoughness: 0.04,
   });
-  const corneaGeom = new THREE.SphereGeometry(0.01225, 48, 36);
+  const corneaGeom = new THREE.SphereGeometry(EYE_RADIUS + 0.00022, 48, 36);
   const catchlightUniforms = {
     uCount: { value: 0 },
     uPos: {
@@ -366,6 +368,8 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
     uWinHalf: {
       value: Array.from({ length: MAX_CATCHLIGHT_SOURCES }, () => new THREE.Vector2(0.5, 0.5)),
     },
+    uKeyDir: { value: new THREE.Vector3(-0.5, 0.4, 0.7).normalize() },
+    uHasKey: { value: 0.0 },
   };
   const corneaMat = new THREE.ShaderMaterial({
     vertexShader: CATCHLIGHT_VERT,
@@ -377,10 +381,9 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
   });
   disposables.push(eyeTex, eyeGeom, eyeMat, corneaGeom, corneaMat);
 
-  const eyeOffsets = [-0.03285, 0.03285];
-  for (const ex of eyeOffsets) {
+  for (const ex of [-EYE_HALF_SEP, EYE_HALF_SEP]) {
     const eyeGroup = new THREE.Group();
-    eyeGroup.position.set(ex, 0.0, 0.072);
+    eyeGroup.position.set(ex, 0.0, EYE_Z);
     const ball = new THREE.Mesh(eyeGeom, eyeMat);
     ball.castShadow = false;
     ball.receiveShadow = true;
@@ -392,19 +395,19 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
     root.add(eyeGroup);
   }
 
-  // Eyeglasses fitted precisely to bust.glb nose bridge and eye planes (aligned with glare.ts normals)
+  // Eyeglasses fitted precisely to MakeHuman hm08 nose bridge (max z = 0.1037) and eye planes
   const glassesGroup = new THREE.Group();
   glassesGroup.name = 'Eyeglasses';
 
   const frameMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1a1f,
+    color: 0x18181d,
     roughness: 0.34,
     metalness: 0.65,
   });
   const lensMat = new THREE.MeshPhysicalMaterial({
     color: 0xdce7f5,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.13,
     roughness: 0.03,
     metalness: 0.0,
     clearcoat: 1.0,
@@ -414,46 +417,89 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
   });
   disposables.push(frameMat, lensMat);
 
-  const rimGeom = new THREE.TorusGeometry(0.0245, 0.0018, 12, 36);
+  const rimGeom = new THREE.TorusGeometry(0.0215, 0.0016, 12, 36);
   rimGeom.scale(1.12, 0.88, 1.0);
-  const lensGeom = new THREE.CircleGeometry(0.0238, 32);
+  const lensGeom = new THREE.CircleGeometry(0.0208, 32);
   lensGeom.scale(1.12, 0.88, 1.0);
-  const bridgeGeom = new THREE.CylinderGeometry(0.0016, 0.0016, 0.017, 10);
+  const bridgeGeom = new THREE.CylinderGeometry(0.0014, 0.0014, 0.015, 10);
   bridgeGeom.rotateZ(Math.PI / 2);
-  const templeGeom = new THREE.CylinderGeometry(0.0014, 0.0014, 0.125, 10);
+  const templeGeom = new THREE.CylinderGeometry(0.0012, 0.0012, 0.128, 10);
   templeGeom.rotateX(Math.PI / 2);
   disposables.push(rimGeom, lensGeom, bridgeGeom, templeGeom);
 
   const leftGlass = new THREE.Group();
-  leftGlass.position.set(-0.033, 0.001, 0.104);
-  leftGlass.rotation.set(0.07, -0.087, 0);
+  leftGlass.position.set(-0.0295, -0.001, 0.109);
+  leftGlass.rotation.set(0.06, -0.087, 0);
   leftGlass.add(new THREE.Mesh(rimGeom, frameMat), new THREE.Mesh(lensGeom, lensMat));
 
   const rightGlass = new THREE.Group();
-  rightGlass.position.set(0.033, 0.001, 0.104);
-  rightGlass.rotation.set(0.07, 0.087, 0);
+  rightGlass.position.set(0.0295, -0.001, 0.109);
+  rightGlass.rotation.set(0.06, 0.087, 0);
   rightGlass.add(new THREE.Mesh(rimGeom, frameMat), new THREE.Mesh(lensGeom, lensMat));
 
   const bridge = new THREE.Mesh(bridgeGeom, frameMat);
-  bridge.position.set(0, 0.006, 0.106);
+  bridge.position.set(0, 0.004, 0.111);
 
   const templeL = new THREE.Mesh(templeGeom, frameMat);
-  templeL.position.set(-0.065, 0.005, 0.044);
-  templeL.rotation.y = -0.09;
+  templeL.position.set(-0.059, 0.002, 0.047);
+  templeL.rotation.y = -0.10;
   const templeR = templeL.clone();
-  templeR.position.x = 0.065;
-  templeR.rotation.y = 0.09;
+  templeR.position.x = 0.059;
+  templeR.rotation.y = 0.10;
 
   glassesGroup.add(leftGlass, rightGlass, bridge, templeL, templeR);
   glassesGroup.visible = false;
   root.add(glassesGroup);
 
-  // Refined warm-neutral gallery stone clay material
-  const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xc4b5a7,
-    roughness: 0.60,
-    metalness: 0.01,
+  // Warm gallery clay with raytraced cavity AO (baked in COLOR_0) & subtle subsurface terminator scatter
+  const skinMat = new THREE.MeshPhysicalMaterial({
+    color: 0xc9b9a9,
+    roughness: 0.56,
+    metalness: 0.0,
+    sheen: 0.20,
+    sheenRoughness: 0.65,
+    sheenColor: new THREE.Color(0xdca58d),
+    vertexColors: false,
   });
+  skinMat.customProgramCacheKey = () => 'light-v4-bust-ao-sss';
+  skinMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+attribute vec4 color;
+varying float vBustAo;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vBustAo = color.r;`,
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying float vBustAo;`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+{
+  float ao = clamp(vBustAo, 0.02, 1.0);
+  // Darken ambient & bounce lights deeply inside nostrils, ear concha, eyelid rims
+  reflectedLight.indirectDiffuse *= mix(0.05, 1.0, ao);
+  // Prevent unshadowed RectAreaLight and fill lights from lighting deep occluded cavities!
+  float cavityDirect = smoothstep(0.05, 0.36, ao);
+  reflectedLight.directDiffuse *= mix(0.05, 1.0, cavityDirect);
+  reflectedLight.directSpecular *= cavityDirect;
+  // Subtle warm subsurface terminator wrap across soft shadow boundaries
+  float directLum = dot(reflectedLight.directDiffuse, vec3(0.2126, 0.7152, 0.0722));
+  float sssBand = smoothstep(0.015, 0.14, directLum) * (1.0 - smoothstep(0.18, 0.55, directLum));
+  reflectedLight.directDiffuse += vec3(0.09, 0.036, 0.022) * sssBand * cavityDirect;
+}`,
+      );
+  };
   disposables.push(skinMat);
 
   let disposed = false;
@@ -465,13 +511,9 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
       if (disposed) return;
 
       const model = gltf.scene;
-      // Align verified bust.glb eye midpoint (-1.34005, 1.5344, 0.12153) to local (0, 0, +0.072)
-      model.position.set(1.34005, -1.5344, -0.04953);
-
       model.traverse((obj) => {
         if (!(obj instanceof THREE.Mesh)) return;
         if (obj.geometry) {
-          keepLargestComponent(obj.geometry);
           disposables.push(obj.geometry);
         }
         obj.material = skinMat;
@@ -490,6 +532,8 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
 
   const updateCatchlights = (sceneCfg: SceneConfig, evalRes: SceneEvaluation) => {
     let idx = 0;
+    let hasKey = false;
+    const headWorldY = evalRes.eyeHeightM;
 
     // 1. Active strobes
     for (const lt of evalRes.lights) {
@@ -503,11 +547,17 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
       catchlightUniforms.uAngRad.value[idx] = (lt.apparentAngleDeg * Math.PI) / 180;
       catchlightUniforms.uShape.value[idx] = lt.bounce ? 2.0 : 0.0;
       const rel = Math.min(1.45, Math.max(0.35, Math.pow(2, lt.powerOffsetEv * 0.35)));
-      catchlightUniforms.uIntensity.value[idx] = (lt.bounce ? 0.95 : 1.35) * rel;
+      catchlightUniforms.uIntensity.value[idx] = (lt.bounce ? 0.92 : 1.38) * rel;
+      if (!hasKey) {
+        catchlightUniforms.uKeyDir.value
+          .set(lt.effectivePos.x, lt.effectivePos.y - headWorldY, lt.effectivePos.z - EYE_Z)
+          .normalize();
+        hasKey = true;
+      }
       idx++;
     }
 
-    // 2. Active window (crisp rectangular corneal reflection!)
+    // 2. Active window (crisp perspective rectangular corneal reflection with mullion hint)
     if (evalRes.window?.enabled && idx < MAX_CATCHLIGHT_SOURCES) {
       const w = sceneCfg.window;
       const wp = evalRes.window.centerPos;
@@ -516,7 +566,7 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
       catchlightUniforms.uAngRad.value[idx] = (evalRes.window.apparentAngleDeg * Math.PI) / 180;
       catchlightUniforms.uShape.value[idx] = 1.0;
       catchlightUniforms.uIntensity.value[idx] =
-        w.skyMode === 'direct-sun' ? 1.55 : w.skyMode === 'open-shade' ? 1.1 : 1.25;
+        w.skyMode === 'direct-sun' ? 1.55 : w.skyMode === 'open-shade' ? 1.12 : 1.28;
       if (w.wall === 'left' || w.wall === 'right') {
         catchlightUniforms.uWinRight.value[idx].set(0, 0, 1);
       } else {
@@ -524,9 +574,16 @@ export function createPortraitBust(onLoaded?: () => void): HeadAssembly {
       }
       catchlightUniforms.uWinUp.value[idx].set(0, 1, 0);
       catchlightUniforms.uWinHalf.value[idx].set(w.widthM / 2, w.heightM / 2);
+      if (!hasKey) {
+        catchlightUniforms.uKeyDir.value
+          .set(wp.x, wp.y - headWorldY, wp.z - EYE_Z)
+          .normalize();
+        hasKey = true;
+      }
       idx++;
     }
 
+    catchlightUniforms.uHasKey.value = hasKey ? 1.0 : 0.0;
     catchlightUniforms.uCount.value = idx;
   };
 
