@@ -3,10 +3,12 @@ import type { ModifierId, MountType } from '../types/lighting';
 
 export interface StrobeRigProp {
   root: THREE.Group;
-  headPivot: THREE.Group;
+  yawGroup: THREE.Group;
+  tiltPivot: THREE.Group;
   standGroup: THREE.Group;
-  shelfProp: THREE.Mesh;
+  tableGroup: THREE.Group;
   floorBase: THREE.Mesh;
+  aimAt: (srcPos: THREE.Vector3, targetPos: THREE.Vector3) => void;
   setModifier: (mod: ModifierId, diameterM: number, colorHex: string, active: boolean) => void;
   setMount: (mount: MountType, srcPos: THREE.Vector3, visible: boolean) => void;
   dispose: () => void;
@@ -20,8 +22,8 @@ export interface CameraTripodProp {
 }
 
 /**
- * Architectural ribbed gallery pedestal supporting the portrait bust cleanly
- * from floor (y = 0) up to the base of the bust (topY).
+ * Sleek museum pedestal strictly narrower than the solid bust chest base
+ * so the bust rests cleanly ON TOP with zero black collar rim protruding.
  */
 export function createPedestal(topY: number): { group: THREE.Group; dispose: () => void } {
   const group = new THREE.Group();
@@ -49,37 +51,33 @@ export function createPedestal(topY: number): { group: THREE.Group; dispose: () 
     return g;
   };
 
-  const baseH = 0.042;
-  const base = new THREE.Mesh(track(new THREE.CylinderGeometry(0.19, 0.21, baseH, 48)), matteObsidian);
+  const baseH = 0.038;
+  const base = new THREE.Mesh(track(new THREE.CylinderGeometry(0.165, 0.185, baseH, 48)), matteObsidian);
   base.position.y = baseH / 2;
-  base.castShadow = true;
   base.receiveShadow = true;
 
-  const capH = 0.038;
+  const capH = 0.032;
   const shaftH = Math.max(0.25, topY - baseH - capH);
-  const shaft = new THREE.Mesh(track(new THREE.CylinderGeometry(0.082, 0.102, shaftH, 40)), matteObsidian);
+  const shaft = new THREE.Mesh(track(new THREE.CylinderGeometry(0.068, 0.086, shaftH, 40)), matteObsidian);
   shaft.position.y = baseH + shaftH / 2;
-  shaft.castShadow = true;
   shaft.receiveShadow = true;
 
-  const ribGeom = track(new THREE.BoxGeometry(0.010, shaftH * 0.96, 0.010));
+  const ribGeom = track(new THREE.BoxGeometry(0.0085, shaftH * 0.96, 0.0085));
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     const rib = new THREE.Mesh(ribGeom, satinGraphite);
-    rib.position.set(Math.cos(a) * 0.090, baseH + shaftH / 2, Math.sin(a) * 0.090);
+    rib.position.set(Math.cos(a) * 0.075, baseH + shaftH / 2, Math.sin(a) * 0.075);
     rib.rotation.y = -a;
-    rib.castShadow = true;
     rib.receiveShadow = true;
     group.add(rib);
   }
 
-  const ring = new THREE.Mesh(track(new THREE.TorusGeometry(0.096, 0.0040, 12, 48)), brassTrim);
+  const ring = new THREE.Mesh(track(new THREE.TorusGeometry(0.078, 0.0036, 12, 48)), brassTrim);
   ring.rotation.x = Math.PI / 2;
   ring.position.y = topY - capH;
 
-  const topPlate = new THREE.Mesh(track(new THREE.CylinderGeometry(0.108, 0.092, capH, 48)), satinGraphite);
+  const topPlate = new THREE.Mesh(track(new THREE.CylinderGeometry(0.082, 0.076, capH, 48)), satinGraphite);
   topPlate.position.y = topY - capH / 2;
-  topPlate.castShadow = true;
   topPlate.receiveShadow = true;
 
   group.add(base, shaft, ring, topPlate);
@@ -97,7 +95,9 @@ export function createPedestal(topY: number): { group: THREE.Group; dispose: () 
 
 /**
  * Multi-part mirrorless camera with 24–70 mm f/4 lens barrel, EVF prism, grip,
- * control dials, copper accent ring, front glass element, ball-head, and 3-leg tripod.
+ * dials, copper accent ring, ball-head, and 3-leg tripod.
+ * castShadow is strictly FALSE on all studio prop meshes so equipment never
+ * casts distracting fake shadows across the portrait subject!
  */
 export function createCameraTripodProp(): CameraTripodProp {
   const root = new THREE.Group();
@@ -124,16 +124,11 @@ export function createCameraTripodProp(): CameraTripodProp {
   const bodyGroup = new THREE.Group();
 
   const chassis = new THREE.Mesh(t(new THREE.BoxGeometry(0.135, 0.088, 0.052)), bodyMat);
-  chassis.castShadow = true;
-  chassis.receiveShadow = true;
-
   const grip = new THREE.Mesh(t(new THREE.BoxGeometry(0.032, 0.086, 0.062)), gripMat);
   grip.position.set(-0.056, -0.001, 0.014);
-  grip.castShadow = true;
 
   const evf = new THREE.Mesh(t(new THREE.BoxGeometry(0.048, 0.032, 0.058)), bodyMat);
   evf.position.set(0.004, 0.056, -0.002);
-  evf.castShadow = true;
   const hotShoe = new THREE.Mesh(t(new THREE.BoxGeometry(0.022, 0.006, 0.022)), metalMat);
   hotShoe.position.set(0.004, 0.075, -0.004);
 
@@ -149,7 +144,6 @@ export function createCameraTripodProp(): CameraTripodProp {
   const barrelBack = new THREE.Mesh(t(new THREE.CylinderGeometry(0.037, 0.035, 0.042, 28)), bodyMat);
   barrelBack.rotation.x = Math.PI / 2;
   barrelBack.position.set(0.006, -0.002, 0.058);
-  barrelBack.castShadow = true;
 
   const zoomRing = new THREE.Mesh(t(new THREE.CylinderGeometry(0.0385, 0.0385, 0.028, 28)), gripMat);
   zoomRing.rotation.x = Math.PI / 2;
@@ -158,7 +152,6 @@ export function createCameraTripodProp(): CameraTripodProp {
   const barrelFront = new THREE.Mesh(t(new THREE.CylinderGeometry(0.0365, 0.0375, 0.032, 28)), bodyMat);
   barrelFront.rotation.x = Math.PI / 2;
   barrelFront.position.set(0.006, -0.002, 0.114);
-  barrelFront.castShadow = true;
 
   const accentRing = new THREE.Mesh(t(new THREE.TorusGeometry(0.0368, 0.0018, 10, 32)), accentMat);
   accentRing.position.set(0.006, -0.002, 0.104);
@@ -193,7 +186,6 @@ export function createCameraTripodProp(): CameraTripodProp {
   root.add(bodyGroup);
 
   const pole = new THREE.Mesh(t(new THREE.CylinderGeometry(0.013, 0.013, 1, 16)), bodyMat);
-  pole.castShadow = true;
   root.add(pole);
 
   const legGroup = new THREE.Group();
@@ -201,7 +193,6 @@ export function createCameraTripodProp(): CameraTripodProp {
   const legs: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i++) {
     const leg = new THREE.Mesh(legGeom, metalMat);
-    leg.castShadow = true;
     legGroup.add(leg);
     legs.push(leg);
   }
@@ -256,8 +247,13 @@ export function createCameraTripodProp(): CameraTripodProp {
 }
 
 /**
- * Detailed Godox V1-inspired round-head strobe on a telescoping 3-leg studio stand
- * (plus shelf/table pedestal and floor puck mounts) supporting ALL ModifierId shapes.
+ * Detailed Godox V1-inspired round-head strobe on a REAL 2-AXIS GIMBAL:
+ * - `yawGroup`: stays strictly VERTICAL & locked onto the stand spigot / hotshoe / table
+ *   (rotates ONLY around world Y axis — zero floating air gaps at any elevation!).
+ * - `tiltPivot`: mounted directly on top of the vertical battery hinge joint, tilting
+ *   the round flash head + copper bezel + modifiers smoothly around local X axis!
+ * - `tableGroup`: sleek open-frame 4-leg minimalist studio side table (replaces monolith box).
+ * castShadow is strictly FALSE on all prop meshes so gear never casts fake shadows.
  */
 export function createStrobeRigProp(name: string): StrobeRigProp {
   const root = new THREE.Group();
@@ -277,10 +273,10 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
     roughness: 0.72,
     side: THREE.DoubleSide,
   });
-  const shelfMat = new THREE.MeshStandardMaterial({
-    color: 0x24252a,
-    roughness: 0.76,
-    metalness: 0.14,
+  const tableTopMat = new THREE.MeshStandardMaterial({
+    color: 0x26282e,
+    roughness: 0.65,
+    metalness: 0.18,
   });
   const emitterMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -329,54 +325,63 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
     return g;
   };
 
-  const headPivot = new THREE.Group();
+  // ── 1. Vertical YAW body (locked upright directly atop stand spigot!) ──
+  const yawGroup = new THREE.Group();
 
-  // Round flash head + copper magnetic bezel + body pack + yoke
+  // Hinge barrel at (0, 0, 0) linking vertical battery neck to tilting flash head
+  const hingeBarrel = new THREE.Mesh(t(new THREE.CylinderGeometry(0.022, 0.022, 0.072, 20)), anodized);
+  hingeBarrel.rotation.z = Math.PI / 2;
+
+  // Vertical battery pack directly below hinge (y = -0.02..-0.145)
+  const batteryPack = new THREE.Mesh(t(new THREE.BoxGeometry(0.068, 0.125, 0.052)), matteBlack);
+  batteryPack.position.set(0, -0.082, 0);
+
+  // Spigot clamp collar at y = -0.155 directly receiving stand pole!
+  const spigotCollar = new THREE.Mesh(t(new THREE.CylinderGeometry(0.020, 0.022, 0.044, 18)), anodized);
+  spigotCollar.position.set(0, -0.155, 0);
+
+  yawGroup.add(hingeBarrel, batteryPack, spigotCollar);
+
+  // ── 2. Tilting round flash head + modifiers (pivots cleanly around X at (0, 0, 0)) ──
+  const tiltPivot = new THREE.Group();
+
   const headCyl = new THREE.Mesh(t(new THREE.CylinderGeometry(0.044, 0.044, 0.115, 28)), matteBlack);
   headCyl.rotation.x = Math.PI / 2;
-  headCyl.position.set(0, 0, -0.058);
-  headCyl.castShadow = true;
+  headCyl.position.set(0, 0, 0.012);
 
   const bezel = new THREE.Mesh(t(new THREE.TorusGeometry(0.0445, 0.0032, 12, 32)), copperRing);
-  bezel.position.set(0, 0, -0.006);
-
-  const batteryPack = new THREE.Mesh(t(new THREE.BoxGeometry(0.072, 0.14, 0.056)), matteBlack);
-  batteryPack.position.set(0, -0.088, -0.078);
-  batteryPack.castShadow = true;
-
-  const yokeBracket = new THREE.Mesh(t(new THREE.BoxGeometry(0.022, 0.09, 0.03)), anodized);
-  yokeBracket.position.set(0, -0.17, -0.072);
+  bezel.position.set(0, 0, 0.064);
 
   const emitterDisc = new THREE.Mesh(t(new THREE.CircleGeometry(0.040, 28)), emitterMat);
-  emitterDisc.position.set(0, 0, 0.002);
+  emitterDisc.position.set(0, 0, 0.071);
 
   // AK-R11 frosted dome
   const domeGeom = t(new THREE.SphereGeometry(0.048, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2));
   domeGeom.rotateX(Math.PI / 2);
   const domeMesh = new THREE.Mesh(domeGeom, domeMat);
-  domeMesh.position.set(0, 0, 0.001);
+  domeMesh.position.set(0, 0, 0.070);
   domeMesh.visible = false;
 
   // AK-R12 bounce card
   const bounceCard = new THREE.Mesh(t(new THREE.PlaneGeometry(0.096, 0.125)), cardMat);
-  bounceCard.position.set(0, 0.088, -0.015);
+  bounceCard.position.set(0, 0.088, 0.055);
   bounceCard.rotation.x = -0.24;
   bounceCard.visible = false;
 
   // AK-R13 wide diffuser plate
   const diffPlate = new THREE.Mesh(t(new THREE.CylinderGeometry(0.047, 0.047, 0.016, 24)), domeMat);
   diffPlate.rotation.x = Math.PI / 2;
-  diffPlate.position.set(0, 0, 0.009);
+  diffPlate.position.set(0, 0, 0.078);
   diffPlate.visible = false;
 
   // AK-R14 4-way barn doors
   const barnGroup = new THREE.Group();
   const flapGeom = t(new THREE.BoxGeometry(0.078, 0.068, 0.004));
   const flapPositions: Array<[number, number, number, number, number]> = [
-    [0, 0.056, 0.032, -0.45, 0],
-    [0, -0.056, 0.032, 0.45, 0],
-    [0.056, 0, 0.032, 0, 0.45],
-    [-0.056, 0, 0.032, 0, -0.45],
+    [0, 0.056, 0.101, -0.45, 0],
+    [0, -0.056, 0.101, 0.45, 0],
+    [0.056, 0, 0.101, 0, 0.45],
+    [-0.056, 0, 0.101, 0, -0.45],
   ];
   for (const [fx, fy, fz, rx, ry] of flapPositions) {
     const flap = new THREE.Mesh(flapGeom, matteBlack);
@@ -390,7 +395,7 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
   }
   const barnCollar = new THREE.Mesh(t(new THREE.CylinderGeometry(0.047, 0.047, 0.022, 24, 1, true)), matteBlack);
   barnCollar.rotation.x = Math.PI / 2;
-  barnCollar.position.set(0, 0, 0.010);
+  barnCollar.position.set(0, 0, 0.079);
   barnGroup.add(barnCollar);
   barnGroup.visible = false;
 
@@ -398,72 +403,69 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
   const gridGroup = new THREE.Group();
   const gridRing = new THREE.Mesh(t(new THREE.CylinderGeometry(0.046, 0.046, 0.032, 24, 1, true)), matteBlack);
   gridRing.rotation.x = Math.PI / 2;
-  gridRing.position.set(0, 0, 0.016);
+  gridRing.position.set(0, 0, 0.085);
   const gridFace = new THREE.Mesh(t(new THREE.CircleGeometry(0.043, 24)), anodized);
-  gridFace.position.set(0, 0, 0.029);
+  gridFace.position.set(0, 0, 0.098);
   gridGroup.add(gridRing, gridFace);
   gridGroup.visible = false;
 
   // AK-R1 snoot
   const snootMesh = new THREE.Mesh(t(new THREE.CylinderGeometry(0.026, 0.045, 0.13, 24, 1, true)), matteBlack);
   snootMesh.rotation.x = Math.PI / 2;
-  snootMesh.position.set(0, 0, 0.065);
+  snootMesh.position.set(0, 0, 0.134);
   snootMesh.visible = false;
 
-  // Round shoot-through diffuser (unit diameter scaled dynamically to 0.60 / 0.80 m)
+  // Round shoot-through diffuser
   const diffuserGroup = new THREE.Group();
   const diffDisc = new THREE.Mesh(t(new THREE.CircleGeometry(0.5, 44)), diffuserMat);
-  diffDisc.position.set(0, 0, 0.22);
+  diffDisc.position.set(0, 0, 0.28);
   diffDisc.renderOrder = 2;
   const diffHoop = new THREE.Mesh(t(new THREE.TorusGeometry(0.5, 0.012, 10, 48)), anodized);
-  diffHoop.position.set(0, 0, 0.22);
+  diffHoop.position.set(0, 0, 0.28);
   const diffArm = new THREE.Mesh(t(new THREE.CylinderGeometry(0.006, 0.006, 0.22, 8)), anodized);
   diffArm.rotation.x = Math.PI / 2;
-  diffArm.position.set(0, -0.15, 0.11);
+  diffArm.position.set(0, -0.15, 0.17);
   diffuserGroup.add(diffDisc, diffHoop, diffArm);
   diffuserGroup.visible = false;
 
-  // Umbrella (shoot-through / reflective)
+  // Umbrella
   const umbrellaGroup = new THREE.Group();
   const umbCanopyGeom = t(new THREE.SphereGeometry(0.5, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42));
   umbCanopyGeom.rotateX(-Math.PI / 2);
   const umbCanopy = new THREE.Mesh(umbCanopyGeom, umbrellaMat);
-  umbCanopy.position.set(0, 0, -0.02);
+  umbCanopy.position.set(0, 0, 0.05);
   const umbShaft = new THREE.Mesh(t(new THREE.CylinderGeometry(0.0045, 0.0045, 0.46, 8)), anodized);
   umbShaft.rotation.x = Math.PI / 2;
-  umbShaft.position.set(0, 0, 0.04);
+  umbShaft.position.set(0, 0, 0.11);
   umbrellaGroup.add(umbCanopy, umbShaft);
   umbrellaGroup.visible = false;
 
-  // Octabox / gridded softbox (unit radius scaled dynamically to diameterM)
+  // Octabox / gridded softbox
   const octaboxGroup = new THREE.Group();
   const octaCone = new THREE.Mesh(t(new THREE.CylinderGeometry(0.5, 0.085, 0.38, 8, 1, true)), fabricMat);
   octaCone.rotation.x = Math.PI / 2;
-  octaCone.position.set(0, 0, -0.02);
-  octaCone.castShadow = true;
+  octaCone.position.set(0, 0, 0.05);
   const octaRim = new THREE.Mesh(t(new THREE.TorusGeometry(0.5, 0.010, 8, 8)), matteBlack);
   octaRim.rotation.z = Math.PI / 8;
-  octaRim.position.set(0, 0, 0.17);
+  octaRim.position.set(0, 0, 0.24);
   const octaBaffle = new THREE.Mesh(t(new THREE.CircleGeometry(0.49, 8)), softboxBaffleMat);
   octaBaffle.rotation.z = Math.PI / 8;
-  octaBaffle.position.set(0, 0, 0.16);
+  octaBaffle.position.set(0, 0, 0.23);
   const eggcrateGroup = new THREE.Group();
   for (const offset of [-0.26, -0.10, 0.10, 0.26]) {
     const barH = new THREE.Mesh(t(new THREE.BoxGeometry(0.86, 0.008, 0.042)), matteBlack);
-    barH.position.set(0, offset, 0.175);
+    barH.position.set(0, offset, 0.245);
     const barV = new THREE.Mesh(t(new THREE.BoxGeometry(0.008, 0.86, 0.042)), matteBlack);
-    barV.position.set(offset, 0, 0.175);
+    barV.position.set(offset, 0, 0.245);
     eggcrateGroup.add(barH, barV);
   }
   eggcrateGroup.visible = false;
   octaboxGroup.add(octaCone, octaRim, octaBaffle, eggcrateGroup);
   octaboxGroup.visible = false;
 
-  headPivot.add(
+  tiltPivot.add(
     headCyl,
     bezel,
-    batteryPack,
-    yokeBracket,
     emitterDisc,
     domeMesh,
     bounceCard,
@@ -475,15 +477,14 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
     umbrellaGroup,
     octaboxGroup,
   );
-  root.add(headPivot);
+  yawGroup.add(tiltPivot);
+  root.add(yawGroup);
 
-  // Telescoping studio light stand
+  // Telescoping studio light stand (pole enters directly into spigotCollar at srcPos.y - 0.155!)
   const standGroup = new THREE.Group();
-  const poleLower = new THREE.Mesh(t(new THREE.CylinderGeometry(0.015, 0.015, 1, 14)), matteBlack);
-  poleLower.castShadow = true;
-  const poleUpper = new THREE.Mesh(t(new THREE.CylinderGeometry(0.011, 0.011, 1, 14)), anodized);
-  poleUpper.castShadow = true;
-  const lockCollar = new THREE.Mesh(t(new THREE.CylinderGeometry(0.021, 0.021, 0.045, 16)), matteBlack);
+  const poleLower = new THREE.Mesh(t(new THREE.CylinderGeometry(0.014, 0.014, 1, 14)), matteBlack);
+  const poleUpper = new THREE.Mesh(t(new THREE.CylinderGeometry(0.010, 0.010, 1, 14)), anodized);
+  const lockCollar = new THREE.Mesh(t(new THREE.CylinderGeometry(0.020, 0.020, 0.042, 16)), matteBlack);
   standGroup.add(poleLower, poleUpper, lockCollar);
 
   const legGeom = t(new THREE.CylinderGeometry(0.009, 0.008, 1, 10));
@@ -491,7 +492,6 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
   const struts: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i++) {
     const leg = new THREE.Mesh(legGeom, matteBlack);
-    leg.castShadow = true;
     const strut = new THREE.Mesh(legGeom, anodized);
     standGroup.add(leg, strut);
     legs.push(leg);
@@ -501,18 +501,40 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
   standGroup.add(spreaderHub);
   root.add(standGroup);
 
-  // Shelf / table prop box (1-stand workaround!)
-  const shelfProp = new THREE.Mesh(t(new THREE.BoxGeometry(1, 1, 1)), shelfMat);
-  shelfProp.castShadow = true;
-  shelfProp.receiveShadow = true;
-  shelfProp.visible = false;
-  root.add(shelfProp);
+  // Sleek open-frame 4-leg minimalist studio side table (replaces giant black monolith box!)
+  const tableGroup = new THREE.Group();
+  const tableSlab = new THREE.Mesh(t(new THREE.BoxGeometry(0.32, 0.018, 0.24)), tableTopMat);
+  tableGroup.add(tableSlab);
+  const tableLegGeom = t(new THREE.CylinderGeometry(0.006, 0.006, 1, 10));
+  const tableLegs: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) {
+    const leg = new THREE.Mesh(tableLegGeom, anodized);
+    tableGroup.add(leg);
+    tableLegs.push(leg);
+  }
+  tableGroup.visible = false;
+  root.add(tableGroup);
 
-  // Floor base puck
-  const floorBase = new THREE.Mesh(t(new THREE.CylinderGeometry(0.085, 0.095, 0.038, 24)), matteBlack);
-  floorBase.castShadow = true;
+  // Floor base puck + mini riser connecting to spigotCollar
+  const floorBase = new THREE.Mesh(t(new THREE.CylinderGeometry(0.085, 0.095, 0.032, 24)), matteBlack);
   floorBase.visible = false;
-  root.add(floorBase);
+  const floorRiser = new THREE.Mesh(t(new THREE.CylinderGeometry(0.011, 0.011, 1, 12)), anodized);
+  floorRiser.visible = false;
+  root.add(floorBase, floorRiser);
+
+  const aimAt = (srcPos: THREE.Vector3, targetPos: THREE.Vector3) => {
+    yawGroup.position.copy(srcPos);
+    const dx = targetPos.x - srcPos.x;
+    const dy = targetPos.y - srcPos.y;
+    const dz = targetPos.z - srcPos.z;
+    const horiz = Math.hypot(dx, dz);
+    if (horiz > 0.01) {
+      yawGroup.rotation.y = Math.atan2(dx, dz);
+    }
+    const pitchUp = Math.atan2(dy, Math.max(0.001, horiz));
+    // Local +Z rotates upward around local -X
+    tiltPivot.rotation.x = -pitchUp;
+  };
 
   const setModifier = (mod: ModifierId, diameterM: number, colorHex: string, active: boolean) => {
     const col = new THREE.Color(colorHex);
@@ -570,18 +592,21 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
 
   const setMount = (mount: MountType, srcPos: THREE.Vector3, visible: boolean) => {
     standGroup.visible = visible && mount === 'stand';
-    shelfProp.visible = visible && mount === 'shelf-table';
+    tableGroup.visible = visible && mount === 'shelf-table';
     floorBase.visible = visible && mount === 'floor';
+    floorRiser.visible = visible && mount === 'floor';
+    spigotCollar.visible = visible && mount !== 'on-camera';
 
     if (!visible) return;
 
     if (mount === 'stand') {
-      const topY = Math.max(0.42, srcPos.y - 0.19);
+      // Pole enters directly into spigotCollar at srcPos.y - 0.145 -> ZERO air gap!
+      const topY = Math.max(0.18, srcPos.y - 0.145);
       const splitY = topY * 0.56;
-      poleLower.scale.set(1, Math.max(0.15, splitY), 1);
+      poleLower.scale.set(1, Math.max(0.08, splitY), 1);
       poleLower.position.set(srcPos.x, splitY / 2, srcPos.z);
 
-      poleUpper.scale.set(1, Math.max(0.15, topY - splitY), 1);
+      poleUpper.scale.set(1, Math.max(0.08, topY - splitY), 1);
       poleUpper.position.set(srcPos.x, splitY + (topY - splitY) / 2, srcPos.z);
 
       lockCollar.position.set(srcPos.x, splitY, srcPos.z);
@@ -610,20 +635,37 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
         struts[i].quaternion.setFromUnitVectors(up, v.normalize());
       }
     } else if (mount === 'shelf-table') {
-      const boxH = Math.max(0.24, srcPos.y - 0.15);
-      shelfProp.scale.set(0.28, boxH, 0.24);
-      shelfProp.position.set(srcPos.x, boxH / 2, srcPos.z);
+      const tableTopY = Math.max(0.16, srcPos.y - 0.186);
+      tableSlab.position.set(srcPos.x, tableTopY, srcPos.z);
+      const legOffsets: Array<[number, number]> = [
+        [-0.135, -0.095],
+        [0.135, -0.095],
+        [-0.135, 0.095],
+        [0.135, 0.095],
+      ];
+      for (let i = 0; i < 4; i++) {
+        const [ox, oz] = legOffsets[i];
+        tableLegs[i].scale.set(1, tableTopY, 1);
+        tableLegs[i].position.set(srcPos.x + ox, tableTopY / 2, srcPos.z + oz);
+      }
     } else if (mount === 'floor') {
-      floorBase.position.set(srcPos.x, 0.019, srcPos.z);
+      floorBase.position.set(srcPos.x, 0.016, srcPos.z);
+      const riserTop = Math.max(0.06, srcPos.y - 0.145);
+      const riserBottom = 0.02;
+      const riserLen = Math.max(0.04, riserTop - riserBottom);
+      floorRiser.scale.set(1, riserLen, 1);
+      floorRiser.position.set(srcPos.x, riserBottom + riserLen / 2, srcPos.z);
     }
   };
 
   return {
     root,
-    headPivot,
+    yawGroup,
+    tiltPivot,
     standGroup,
-    shelfProp,
+    tableGroup,
     floorBase,
+    aimAt,
     setModifier,
     setMount,
     dispose: () => {
@@ -633,7 +675,7 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
       copperRing.dispose();
       fabricMat.dispose();
       cardMat.dispose();
-      shelfMat.dispose();
+      tableTopMat.dispose();
       emitterMat.dispose();
       domeMat.dispose();
       diffuserMat.dispose();

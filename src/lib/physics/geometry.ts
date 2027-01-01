@@ -138,9 +138,9 @@ export function getLightWorldPosition(
   if (light.mount === 'on-camera') {
     return clampPositionToRoom(
       {
-        x: cameraPos.x + 0.03,
-        y: cameraPos.y + 0.16,
-        z: cameraPos.z - 0.02,
+        x: cameraPos.x,
+        y: cameraPos.y + 0.22,
+        z: cameraPos.z,
       },
       room,
       0.1,

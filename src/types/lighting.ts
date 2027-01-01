@@ -32,22 +32,73 @@ export type BounceTarget = 'none' | 'ceiling' | 'left-wall' | 'right-wall' | 're
 
 export type StrobeUnitCategory = 'speedlight' | 'portable' | 'monolight' | 'led' | 'custom';
 
+export type LightBrandId =
+  | 'godox'
+  | 'profoto'
+  | 'canon-nikon-sony'
+  | 'elinchrom'
+  | 'broncolor'
+  | 'westcott-neewer'
+  | 'cob-led'
+  | 'custom';
+
 export type StrobeUnitId =
+  // Godox (16)
+  | 'godox-it32'
+  | 'godox-im30'
+  | 'godox-tt350'
+  | 'godox-v350'
+  | 'godox-tt685ii'
+  | 'godox-v860iii'
   | 'godox-v1-mid'
   | 'godox-v1'
-  | 'godox-it32'
-  | 'speedlight-gn60'
-  | 'profoto-a10'
+  | 'godox-v100'
   | 'godox-ad100pro'
   | 'studio-200ws'
-  | 'profoto-b10x'
+  | 'godox-ad300pro'
   | 'studio-400ws'
   | 'godox-ad600pro'
+  | 'godox-ad1200pro'
+  | 'godox-dp400iii'
+  // Profoto (8)
+  | 'profoto-a10'
+  | 'profoto-a2'
+  | 'profoto-b10x'
+  | 'profoto-b10x-plus'
+  | 'profoto-b1x'
   | 'profoto-d2-500'
   | 'studio-1000ws'
+  | 'profoto-prob3'
+  // Canon / Nikon / Sony (6)
+  | 'canon-el1'
+  | 'canon-el5'
+  | 'speedlight-gn60'
+  | 'nikon-sb5000'
+  | 'sony-hvl-f60rm2'
+  | 'sony-hvl-f46rm'
+  // Elinchrom (4)
+  | 'elinchrom-one'
+  | 'elinchrom-three'
+  | 'elinchrom-five'
+  | 'elinchrom-elc500'
+  // Broncolor (2)
+  | 'broncolor-siros-400l'
+  | 'broncolor-siros-800s'
+  // Westcott / Neewer (5)
+  | 'westcott-fj80ii'
+  | 'westcott-fj200'
+  | 'westcott-fj400'
+  | 'neewer-z2'
+  | 'neewer-q4'
+  // Continuous COB LED (7)
   | 'led-cob-60w'
   | 'led-cob-150w'
   | 'led-cob-300w'
+  | 'aputure-600d-pro'
+  | 'nanlite-forza-60b'
+  | 'nanlite-forza-300b'
+  | 'godox-sl150iii'
+  // Custom (1)
   | 'custom';
 
 export interface LightSourceConfig {

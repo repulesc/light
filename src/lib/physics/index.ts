@@ -97,7 +97,7 @@ export function evaluateScene(scene: SceneConfig, kit: UserKit, setupRef?: Light
     const feather = computeFeatherEffect(l.featherDeg);
     const bgFalloff = computeBackgroundFalloffEv(effectivePos, headPos, bounds.backZ, bounce ? 0.92 : mod.spillFactor);
     const mountCheck = checkMountReach(l, sourcePos, scene.room, kit);
-    const exposure = computeExposure(l, directDist, bounce, scene.camera);
+    const exposure = computeExposure(l, directDist, bounce, scene.camera, kit.customLight);
 
     return {
       lightId: l.id,

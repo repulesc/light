@@ -5,9 +5,17 @@ import type {
   StrobeUnitId,
 } from './lighting';
 
+export interface CustomLightSpec {
+  name: string;
+  wattSeconds: number;
+  guideNumber50m: number;
+  isLed?: boolean;
+}
+
 export interface UserKit {
   primaryStrobe: StrobeUnitId;
   secondaryStrobe: StrobeUnitId | null;
+  customLight?: CustomLightSpec;
   hasX5WirelessTrigger: boolean;
   hasAkR1Kit: boolean;
   hasColorGels: boolean;

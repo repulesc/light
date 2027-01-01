@@ -33,7 +33,6 @@ export function SubjectsView({ onNavigateStudio }: SubjectsViewProps) {
     selectedSubjectId: selectedId,
     setSelectedSubjectId: setSelectedId,
     setStudioSubjectFilter,
-    setOpenStudioPresetsTab,
     openSetupInStudio,
   } = useAppState();
 
@@ -50,9 +49,8 @@ export function SubjectsView({ onNavigateStudio }: SubjectsViewProps) {
     : SUBJECT_TRAIT_GUIDES.find((g) => g.id === selectedId) ?? SUBJECT_TRAIT_GUIDES[0];
   const activeTxt = activeGuide ? getSubjectText(activeGuide, locale) : null;
 
-  const openLinkedInStudio = (setupId: string, openPresetsRail = false) => {
+  const openLinkedInStudio = (setupId: string) => {
     if (activeGuide) setStudioSubjectFilter(activeGuide.id);
-    setOpenStudioPresetsTab(openPresetsRail);
     openSetupInStudio(setupId, false);
     onNavigateStudio();
   };
@@ -334,7 +332,7 @@ export function SubjectsView({ onNavigateStudio }: SubjectsViewProps) {
                       <button
                         key={sid}
                         type="button"
-                        onClick={() => openLinkedInStudio(sid, false)}
+                        onClick={() => openLinkedInStudio(sid)}
                         className="flex h-[44px] w-full items-center justify-between rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3.5 text-[14px] font-medium text-[#F5F5F7] transition-colors hover:border-[#6E6E73]"
                       >
                         <span>{getSetupText(s, locale).name}</span>
@@ -345,7 +343,7 @@ export function SubjectsView({ onNavigateStudio }: SubjectsViewProps) {
                   {activeGuide.linkedSetupIds[0] ? (
                     <button
                       type="button"
-                      onClick={() => openLinkedInStudio(activeGuide.linkedSetupIds[0], true)}
+                      onClick={() => openLinkedInStudio(activeGuide.linkedSetupIds[0])}
                       className="mt-2 flex h-[40px] w-full items-center justify-center rounded-[8px] border border-dashed border-[#3A3A3E] bg-transparent px-3.5 text-[13px] font-medium text-[#A1A1A6] transition-colors hover:border-[#8E8E93] hover:text-[#F5F5F7]"
                     >
                       {t.subjects.rankAllInStudio}

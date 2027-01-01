@@ -12,11 +12,12 @@ export interface HeadAssembly {
 
 const MAX_CATCHLIGHT_SOURCES = 4;
 
-// Verified output metrics from V5 Blender Studio CC0 Bust Compiler (build_v5_bust.py)
+// Verified output metrics from V5.1 Porcelain-Smooth Bust Compiler (build_v5_bust.py)
 const EYE_HALF_SEP = 0.03107;
 const EYE_Z = 0.072;
 const EYE_RADIUS = 0.01199;
 export const BUST_BASE_Y = -0.25302;
+export const BUST_BASE_Z = -0.03845;
 
 /**
  * High-precision front-projected portrait eye texture:
@@ -276,9 +277,8 @@ const CATCHLIGHT_FRAG = /* glsl */ `
             vec3 rel = p - uPos[i];
             float u = abs(dot(rel, uWinRight[i])) / max(uWinHalf[i].x, 0.05);
             float v = abs(dot(rel, uWinUp[i])) / max(uWinHalf[i].y, 0.05);
-            float rectHit = (1.0 - smoothstep(0.84, 1.04, u)) * (1.0 - smoothstep(0.84, 1.04, v));
-            float mullion = smoothstep(0.018, 0.055, u) * smoothstep(0.018, 0.055, v);
-            hit = rectHit * mix(0.45, 1.0, mullion);
+            float rectHit = (1.0 - smoothstep(0.86, 1.03, u)) * (1.0 - smoothstep(0.86, 1.03, v));
+            hit = rectHit;
           }
         }
       } else {

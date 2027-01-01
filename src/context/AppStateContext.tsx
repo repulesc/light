@@ -25,8 +25,6 @@ interface AppStateContextValue {
   setSelectedSubjectId: (id: string) => void;
   studioSubjectFilter: string | null;
   setStudioSubjectFilter: (id: string | null) => void;
-  openStudioPresetsTab: boolean;
-  setOpenStudioPresetsTab: (open: boolean) => void;
   toast: string | null;
   showToast: (msg: string) => void;
   setStudioScene: (updater: SceneConfig | ((prev: SceneConfig) => SceneConfig), setupId?: string | null) => void;
@@ -69,9 +67,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const initialSetup = SETUP_BY_ID['one-loop'];
   const [activeSetupId, setActiveSetupId] = useState<string | null>(initialSetup.id);
   const [studioScene, setStudioSceneState] = useState<SceneConfig>(() => cloneScene(initialSetup.scene));
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('eyeglasses');
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('prominent-nose');
   const [studioSubjectFilter, setStudioSubjectFilter] = useState<string | null>(null);
-  const [openStudioPresetsTab, setOpenStudioPresetsTab] = useState<boolean>(false);
 
   useEffect(() => {
     saveAppState(state);
@@ -257,8 +254,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setSelectedSubjectId,
         studioSubjectFilter,
         setStudioSubjectFilter,
-        openStudioPresetsTab,
-        setOpenStudioPresetsTab,
         toast,
         showToast,
         setStudioScene,

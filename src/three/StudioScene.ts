@@ -3,12 +3,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { focalLengthToVerticalFovDeg } from '../lib/physics/optics';
 import type { RoomConfig, SceneConfig } from '../types/lighting';
 import type { SceneEvaluation } from '../types/physics';
-import { BUST_BASE_Y, createPortraitBust, type HeadAssembly } from './headGeometry';
+import { BUST_BASE_Y, BUST_BASE_Z, createPortraitBust, type HeadAssembly } from './headGeometry';
 import { createLightingRig, type LightingRigHandle } from './lightingRig';
 import { createOverlays, type OverlaysHandle } from './overlays';
 import { createPedestal } from './studioProps';
 import {
-  createOakFloorTextures,
   createPlasterTextures,
   createStudioEnvMap,
   type ProceduralSurfaceSet,
@@ -25,7 +24,6 @@ export class StudioScene {
   private scene: THREE.Scene;
   private studioEnv: { envMap: THREE.Texture; dispose: () => void };
   private plasterTex: ProceduralSurfaceSet;
-  private oakTex: ProceduralSurfaceSet;
   private orbitCamera: THREE.PerspectiveCamera;
   private povCamera: THREE.PerspectiveCamera;
   private controls: OrbitControls;
@@ -81,7 +79,6 @@ export class StudioScene {
     this.scene.environmentIntensity = 0.24;
 
     this.plasterTex = createPlasterTextures();
-    this.oakTex = createOakFloorTextures();
 
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
@@ -92,7 +89,7 @@ export class StudioScene {
     this.povCamera = new THREE.PerspectiveCamera(32, 1.33, 0.08, 20);
 
     this.controls = new OrbitControls(this.orbitCamera, this.renderer.domElement);
-    this.controls.enableDamping = false; // On-demand rendering: zero idle CPU/GPU drain!
+    this.controls.enableDamping = false;
     this.controls.target.set(0, 1.15, 0);
     this.controls.minDistance = 0.65;
     this.controls.maxDistance = 8.5;
@@ -123,9 +120,10 @@ export class StudioScene {
       this.scene.remove(this.pedestal.group);
       this.pedestal.dispose();
     }
-    const topY = Math.max(0.35, eyeHeightM + BUST_BASE_Y + 0.022);
+    // Flush strictly beneath bust bottom (-0.25302) -> ZERO upward clipping into chest!
+    const topY = Math.max(0.35, eyeHeightM + BUST_BASE_Y - 0.0005);
     this.pedestal = createPedestal(topY);
-    this.pedestal.group.position.set(0, 0, -0.015);
+    this.pedestal.group.position.set(0, 0, BUST_BASE_Z);
     this.scene.add(this.pedestal.group);
     this.lastPedestalEyeY = eyeHeightM;
   }
@@ -159,7 +157,7 @@ export class StudioScene {
       roughness: room.wallClutter === 'glossy' ? 0.30 : 1.0,
       roughnessMap: room.wallClutter === 'glossy' ? null : this.plasterTex.roughnessMap,
       normalMap: this.plasterTex.normalMap,
-      normalScale: new THREE.Vector2(0.26, 0.26),
+      normalScale: new THREE.Vector2(0.22, 0.22),
       metalness: 0.0,
       side: THREE.FrontSide,
     });
@@ -168,26 +166,19 @@ export class StudioScene {
       roughness: 1.0,
       roughnessMap: this.plasterTex.roughnessMap,
       normalMap: this.plasterTex.normalMap,
-      normalScale: new THREE.Vector2(0.18, 0.18),
+      normalScale: new THREE.Vector2(0.14, 0.14),
       side: THREE.FrontSide,
     });
+    // Minimalist homogeneous neutral matte studio floor (zero wood grain / planks!)
     const floorMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(room.floorColor).lerp(new THREE.Color('#c8baa6'), 0.45),
-      map: this.oakTex.map,
-      roughness: 1.0,
-      roughnessMap: this.oakTex.roughnessMap,
-      normalMap: this.oakTex.normalMap,
-      normalScale: new THREE.Vector2(0.32, 0.32),
+      color: new THREE.Color(room.floorColor).lerp(new THREE.Color('#3c3d42'), 0.68),
+      roughness: 0.92,
+      roughnessMap: this.plasterTex.roughnessMap,
       metalness: 0.0,
       side: THREE.FrontSide,
     });
-    const baseboardMat = new THREE.MeshStandardMaterial({
-      color: 0x1a1b1f,
-      roughness: 0.62,
-      metalness: 0.08,
-    });
 
-    this.wallMats.push(wallMat, ceilMat, floorMat, baseboardMat);
+    this.wallMats.push(wallMat, ceilMat, floorMat);
 
     const makePlane = (
       pw: number,
@@ -217,26 +208,11 @@ export class StudioScene {
     // Right wall (-X normal)
     makePlane(l, h, wallMat, [halfW, h / 2, centerZ], [0, -Math.PI / 2, 0]);
 
-    // Architectural baseboards grounding the room corners
-    const bh = 0.085;
-    const bd = 0.014;
-    const addBaseboard = (bw: number, bx: number, by: number, bz: number, ry: number) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), baseboardMat);
-      b.position.set(bx, by, bz);
-      b.rotation.y = ry;
-      b.receiveShadow = true;
-      this.roomGroup.add(b);
-      this.wallMeshes.push(b);
-    };
-    addBaseboard(w, 0, bh / 2, backZ + bd / 2, 0);
-    addBaseboard(l, -halfW + bd / 2, bh / 2, centerZ, Math.PI / 2);
-    addBaseboard(l, halfW - bd / 2, bh / 2, centerZ, -Math.PI / 2);
-
     // Subtle wireframe outline of room bounds
     const edgesGeom = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, l));
     const edgeLines = new THREE.LineSegments(
       edgesGeom,
-      new THREE.LineBasicMaterial({ color: 0x2c2c32, transparent: true, opacity: 0.45 }),
+      new THREE.LineBasicMaterial({ color: 0x2c2c32, transparent: true, opacity: 0.42 }),
     );
     edgeLines.position.set(0, h / 2, centerZ);
     this.roomGroup.add(edgeLines);
@@ -402,7 +378,6 @@ export class StudioScene {
     });
     this.wallMats.forEach((m) => m.dispose());
     this.plasterTex.dispose();
-    this.oakTex.dispose();
     this.studioEnv.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement === this.container) {

@@ -1,6 +1,7 @@
 import { GELS, MODIFIERS, STROBE_UNITS } from '../../data/gear';
 import type { CameraConfig, LightSourceConfig } from '../../types/lighting';
 import type { BounceSolution, ExposureReadout, ExposureStatus } from '../../types/physics';
+import type { CustomLightSpec } from '../../types/user';
 import { computeFeatherEffect } from './optics';
 
 const STANDARD_FRACTIONS = [1, 1 / 2, 1 / 4, 1 / 8, 1 / 16, 1 / 32, 1 / 64, 1 / 128, 1 / 256];
@@ -36,8 +37,23 @@ export function computeExposure(
   directDistanceM: number,
   bounce: BounceSolution | null,
   camera: CameraConfig,
+  customLight?: CustomLightSpec,
 ): ExposureReadout {
-  const unit = STROBE_UNITS[light.unitId] ?? STROBE_UNITS.custom;
+  const baseUnit = STROBE_UNITS[light.unitId] ?? STROBE_UNITS.custom;
+  const isCustomOverride = light.unitId === 'custom' && customLight != null;
+  const unit = isCustomOverride
+    ? {
+        ...baseUnit,
+        name: customLight.name.trim() || baseUnit.name,
+        shortName: customLight.name.trim() || baseUnit.shortName,
+        category: customLight.isLed ? ('led' as const) : ('custom' as const),
+        wattSeconds: customLight.isLed ? 0 : Math.max(0, customLight.wattSeconds),
+        guideNumber50m: Math.max(1, customLight.guideNumber50m),
+        minPowerFraction: customLight.isLed ? 1 / 100 : 1 / 128,
+        minPowerLabel: customLight.isLed ? '1%' : '1/128',
+        zoomRangeMm: customLight.isLed ? ([28, 28] as [number, number]) : baseUnit.zoomRangeMm,
+      }
+    : baseUnit;
   const mod = MODIFIERS[light.modifier];
   const gel = GELS[light.gel];
 

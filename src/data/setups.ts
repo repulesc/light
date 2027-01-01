@@ -371,6 +371,7 @@ export const LIGHTING_SETUPS: LightingSetup[] = [
         mount: 'on-camera',
         modifier: 'bare',
         bounceTarget: 'rear-wall',
+        bounceAimOffsetM: -1.15,
         zoomMm: 24,
         azimuthDeg: -28,
         elevationDeg: 24,

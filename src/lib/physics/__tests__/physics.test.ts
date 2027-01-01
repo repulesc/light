@@ -281,9 +281,13 @@ describe('Optical Physics Engine', () => {
   it('supports universal strobe catalog, continuous LED % output, headPose, and expanded subject links', async () => {
     const { SETUP_BY_ID } = await import('../../../data/setups');
     const { SUBJECT_TRAIT_GUIDES } = await import('../../../data/subjects');
-    const { STROBE_UNIT_LIST } = await import('../../../data/gear');
+    const { LIGHT_BRANDS, STROBE_UNIT_LIST } = await import('../../../data/gear');
 
-    expect(STROBE_UNIT_LIST.length).toBeGreaterThanOrEqual(15);
+    expect(STROBE_UNIT_LIST.length).toBeGreaterThanOrEqual(45);
+    expect(LIGHT_BRANDS.length).toBe(8);
+    for (const b of LIGHT_BRANDS) {
+      expect(STROBE_UNIT_LIST.some((u) => u.brand === b)).toBe(true);
+    }
 
     const b10xEval = evaluateScene(
       baseScene({ lights: [baseLight({ unitId: 'profoto-b10x', distanceM: 1.5, modifier: 'octabox-90' })] }),
@@ -295,6 +299,27 @@ describe('Optical Physics Engine', () => {
     );
     expect(ad600Eval.primaryKey!.exposure.headroomEv).toBeGreaterThan(b10xEval.primaryKey!.exposure.headroomEv);
 
+    const customWeakEval = evaluateScene(
+      baseScene({ lights: [baseLight({ unitId: 'custom', distanceM: 1.2, modifier: 'bare' })] }),
+      { ...DEFAULT_USER_KIT, customLight: { name: 'Mini Test', wattSeconds: 20, guideNumber50m: 20, isLed: false } },
+    );
+    const customStrongEval = evaluateScene(
+      baseScene({ lights: [baseLight({ unitId: 'custom', distanceM: 1.2, modifier: 'bare' })] }),
+      { ...DEFAULT_USER_KIT, customLight: { name: 'Big Test', wattSeconds: 600, guideNumber50m: 90, isLed: false } },
+    );
+    expect(customStrongEval.primaryKey!.exposure.headroomEv).toBeGreaterThan(
+      customWeakEval.primaryKey!.exposure.headroomEv + 3,
+    );
+
+    const customLedEval = evaluateScene(
+      baseScene({
+        camera: { focalLengthMm: 50, aperture: 2.8, iso: 800, shutterSpeedDenom: 125 },
+        lights: [baseLight({ unitId: 'custom', distanceM: 1.2, modifier: 'bare' })],
+      }),
+      { ...DEFAULT_USER_KIT, customLight: { name: 'My COB', wattSeconds: 0, guideNumber50m: 14, isLed: true } },
+    );
+    expect(customLedEval.primaryKey!.exposure.powerLabel).toMatch(/%$/);
+
     const ledEval = evaluateScene(
       baseScene({
         camera: { focalLengthMm: 50, aperture: 2.8, iso: 800, shutterSpeedDenom: 125 },
@@ -304,6 +329,7 @@ describe('Optical Physics Engine', () => {
     );
     expect(ledEval.primaryKey!.exposure.powerLabel).toMatch(/%$/);
 
+    expect(SETUP_BY_ID['bounce-behind-shoulder'].scene.lights[0].bounceAimOffsetM).toBeLessThan(0);
     expect(SETUP_BY_ID['one-short-broad'].scene.headPose?.yawDeg).toBeLessThan(0);
     expect(SETUP_BY_ID['one-rembrandt'].scene.headPose?.yawDeg).toBeLessThan(0);
     for (const g of SUBJECT_TRAIT_GUIDES) {

@@ -1,4 +1,4 @@
-import type { BounceTarget, GelId, ModifierId, ReflectorPlacement, ReflectorType, SetupCategory, WallClutter } from '../types/lighting';
+import type { BounceTarget, GelId, LightBrandId, ModifierId, ReflectorPlacement, ReflectorType, SetupCategory, WallClutter } from '../types/lighting';
 import type { Locale } from '../types/user';
 
 export interface Translations {
@@ -247,6 +247,14 @@ export interface Translations {
     noPresets: string;
     openStudio: string;
     strobeGroups: Record<'speedlight' | 'portable' | 'monolight' | 'led' | 'custom', string>;
+    brandLabel: string;
+    modelLabel: string;
+    customName: string;
+    customNamePlaceholder: string;
+    customWs: string;
+    customGn: string;
+    customIsLed: string;
+    brandNames: Record<LightBrandId, string>;
   };
   toasts: {
     kitReset: string;
@@ -533,6 +541,23 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         led: 'Continuous COB LEDs',
         custom: 'Custom Baseline',
       },
+      brandLabel: 'Brand',
+      modelLabel: 'Model',
+      customName: 'Name',
+      customNamePlaceholder: 'e.g. Yongnuo YN560 IV',
+      customWs: 'Power (Ws)',
+      customGn: 'GN (50 mm, ISO 100)',
+      customIsLed: 'COB LED',
+      brandNames: {
+        godox: 'Godox',
+        profoto: 'Profoto',
+        'canon-nikon-sony': 'Canon / Nikon / Sony',
+        elinchrom: 'Elinchrom',
+        broncolor: 'Broncolor',
+        'westcott-neewer': 'Westcott / Neewer',
+        'cob-led': 'Continuous COB LED',
+        custom: 'Custom (Manual)',
+      },
     },
     toasts: {
       kitReset: 'Profile reset to default Godox setup',
@@ -698,7 +723,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       guides: 'Segédvonalak',
       language: 'Nyelv',
       resetOrbit: 'Alapnézet',
-      moreControls: 'Tovább · Vaku, Rögzítés, Szűrő, Elforgatás',
+      moreControls: 'Tovább · Vaku, rögzítés, szűrő',
       lessControls: 'Extra beállítások elrejtése',
       tabKeyA: 'Fő A',
       tabLightB: 'Vaku B',
@@ -879,6 +904,23 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         monolight: 'Stúdió vakuk (hálózati)',
         led: 'Folyamatos COB LED lámpák',
         custom: 'Egyedi alapérték',
+      },
+      brandLabel: 'Márka',
+      modelLabel: 'Modell',
+      customName: 'Név',
+      customNamePlaceholder: 'pl. Yongnuo YN560 IV',
+      customWs: 'Teljesítmény (Ws)',
+      customGn: 'Kulcsszám (50 mm, ISO 100)',
+      customIsLed: 'COB LED',
+      brandNames: {
+        godox: 'Godox',
+        profoto: 'Profoto',
+        'canon-nikon-sony': 'Canon / Nikon / Sony',
+        elinchrom: 'Elinchrom',
+        broncolor: 'Broncolor',
+        'westcott-neewer': 'Westcott / Neewer',
+        'cob-led': 'Folyamatos COB LED',
+        custom: 'Egyedi (kézi)',
       },
     },
     toasts: {

@@ -1,17 +1,12 @@
 import { useRef, useState } from 'react';
 import { Check, ChevronDown, Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
-import { MODIFIER_LIST, STROBE_UNIT_LIST, STROBE_UNITS } from '../data/gear';
+import { MODIFIER_LIST } from '../data/gear';
 import { getRoomDisplayName } from '../data/localize';
 import { hexToAlbedo } from '../data/rooms';
-import type {
-  ModifierId,
-  RoomConfig,
-  StrobeUnitCategory,
-  StrobeUnitId,
-  WallClutter,
-} from '../types/lighting';
+import type { ModifierId, RoomConfig, WallClutter } from '../types/lighting';
 import type { CustomPreset } from '../types/user';
+import { LightUnitPicker } from './LightUnitPicker';
 import { LocaleSwitch } from './LocaleSwitch';
 
 interface KitRoomViewProps {
@@ -168,26 +163,6 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
     setNewRoomName('');
   };
 
-  const strobeCategories: StrobeUnitCategory[] = [
-    'speedlight',
-    'portable',
-    'monolight',
-    'led',
-    'custom',
-  ];
-
-  const renderStrobeSpecs = (unitId: StrobeUnitId | null) => {
-    if (!unitId) return null;
-    const spec = STROBE_UNITS[unitId] ?? STROBE_UNITS.custom;
-    const powerText = spec.category === 'led' ? `${spec.shortName} · eq. GN ${spec.guideNumber50m}` : `${spec.wattSeconds} Ws · GN ${spec.guideNumber50m}`;
-    const minText = spec.category === 'led' ? `min ${spec.minPowerLabel}` : `min ${spec.minPowerLabel} · ${spec.recycleSec.toFixed(1)}s`;
-    return (
-      <p className="font-mono-tech mt-1.5 text-[11px] text-[#8E8E93]">
-        {powerText} · {minText} · {spec.mountSystem}
-      </p>
-    );
-  };
-
   return (
     <div className="min-h-dvh bg-[#000000] pb-[calc(88px+env(safe-area-inset-bottom,0px))]">
       {/* Consistent header with universal top-right EN/HU switch */}
@@ -220,69 +195,27 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
             {t.kit.gearTitle}
           </h2>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="primary-light-select"
-                className="font-mono-tech mb-2 block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]"
-              >
-                {t.kit.primaryStrobe}
-              </label>
-              <select
-                id="primary-light-select"
-                value={state.kit.primaryStrobe}
-                onChange={(e) =>
-                  updateKit((prev) => ({
-                    ...prev,
-                    primaryStrobe: e.target.value as StrobeUnitId,
-                  }))
-                }
-                className="h-[40px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] text-[#F5F5F7] focus:border-[#F5F5F7] focus:outline-none"
-              >
-                {strobeCategories.map((cat) => (
-                  <optgroup key={cat} label={t.kit.strobeGroups[cat]}>
-                    {STROBE_UNIT_LIST.filter((u) => u.category === cat).map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              {renderStrobeSpecs(state.kit.primaryStrobe)}
-            </div>
-
-            <div>
-              <label
-                htmlFor="secondary-light-select"
-                className="font-mono-tech mb-2 block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]"
-              >
-                {t.kit.secondaryStrobe}
-              </label>
-              <select
-                id="secondary-light-select"
-                value={state.kit.secondaryStrobe ?? 'none'}
-                onChange={(e) =>
-                  updateKit((prev) => ({
-                    ...prev,
-                    secondaryStrobe:
-                      e.target.value === 'none' ? null : (e.target.value as StrobeUnitId),
-                  }))
-                }
-                className="h-[40px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] text-[#F5F5F7] focus:border-[#F5F5F7] focus:outline-none"
-              >
-                <option value="none">{t.kit.none}</option>
-                {strobeCategories.map((cat) => (
-                  <optgroup key={cat} label={t.kit.strobeGroups[cat]}>
-                    {STROBE_UNIT_LIST.filter((u) => u.category === cat).map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              {renderStrobeSpecs(state.kit.secondaryStrobe)}
+          <div className="space-y-4">
+            <LightUnitPicker
+              idPrefix="primary-light"
+              label={t.kit.primaryStrobe}
+              value={state.kit.primaryStrobe}
+              customLight={state.kit.customLight}
+              onChangeCustomLight={(customLight) => updateKit((prev) => ({ ...prev, customLight }))}
+              onChange={(next) => {
+                if (next) updateKit((prev) => ({ ...prev, primaryStrobe: next }));
+              }}
+            />
+            <div className="border-t border-[#1C1C1E] pt-4">
+              <LightUnitPicker
+                idPrefix="secondary-light"
+                label={t.kit.secondaryStrobe}
+                value={state.kit.secondaryStrobe}
+                allowNone
+                customLight={state.kit.customLight}
+                onChangeCustomLight={(customLight) => updateKit((prev) => ({ ...prev, customLight }))}
+                onChange={(next) => updateKit((prev) => ({ ...prev, secondaryStrobe: next }))}
+              />
             </div>
           </div>
 

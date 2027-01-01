@@ -39,14 +39,14 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     spot.name = `Spot_${idx}`;
     spot.castShadow = true;
     spot.shadow.mapSize.set(shadowSize, shadowSize);
-    spot.shadow.bias = -0.00028;
-    spot.shadow.normalBias = 0.0028;
-    spot.shadow.camera.near = 0.22;
-    spot.shadow.camera.far = 7.5;
-    spot.shadow.radius = 4;
+    spot.shadow.bias = -0.00018;
+    spot.shadow.normalBias = 0.0075;
+    spot.shadow.camera.near = 0.30;
+    spot.shadow.camera.far = 6.0;
+    spot.shadow.radius = 5;
     group.add(spot, spot.target);
 
-    // Physical feathered wall/ceiling glow for bounce setups (replaces old flat white CircleGeometry!)
+    // Physical feathered wall/ceiling glow for bounce setups (zero flat white circle!)
     const bounceWallSpot = new THREE.SpotLight(0xffffff, 0, 7.5, Math.PI / 3.8, 0.96, 2);
     bounceWallSpot.name = `BounceWallSpot_${idx}`;
     bounceWallSpot.castShadow = false;
@@ -63,12 +63,13 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
 
   const channels = [buildChannel(0), buildChannel(1)];
 
-  // Window rig (RectAreaLight + soft shadow SpotLight + architectural mullioned recessed frame)
+  // Window rig (RectAreaLight + soft shadow SpotLight + minimalist pure-white architectural plane)
   const winSpot = new THREE.SpotLight(0xf4f7ff, 0, 14, Math.PI / 2.2, 0.65, 2);
   winSpot.castShadow = true;
   winSpot.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
-  winSpot.shadow.bias = -0.00028;
-  winSpot.shadow.normalBias = 0.0028;
+  winSpot.shadow.bias = -0.00018;
+  winSpot.shadow.normalBias = 0.0075;
+  winSpot.shadow.camera.near = 0.30;
   winSpot.shadow.radius = 6;
   group.add(winSpot, winSpot.target);
 
@@ -79,26 +80,18 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   winGroup.name = 'WindowAssembly';
 
   const winPaneMat = new THREE.MeshBasicMaterial({
-    color: 0xeef4ff,
+    color: 0xffffff,
     side: THREE.DoubleSide,
   });
-  const winFrameMat = new THREE.MeshStandardMaterial({
-    color: 0x202227,
-    roughness: 0.45,
-    metalness: 0.62,
+  const winFrameMat = new THREE.MeshBasicMaterial({
+    color: 0xd6d8de,
+    side: THREE.DoubleSide,
   });
   const winGeomUnitPlane = new THREE.PlaneGeometry(1, 1);
-  const winGeomUnitBox = new THREE.BoxGeometry(1, 1, 1);
 
+  const winBorder = new THREE.Mesh(winGeomUnitPlane, winFrameMat);
   const winPane = new THREE.Mesh(winGeomUnitPlane, winPaneMat);
-  const frameTop = new THREE.Mesh(winGeomUnitBox, winFrameMat);
-  const frameBot = new THREE.Mesh(winGeomUnitBox, winFrameMat);
-  const frameLeft = new THREE.Mesh(winGeomUnitBox, winFrameMat);
-  const frameRight = new THREE.Mesh(winGeomUnitBox, winFrameMat);
-  const mullionV = new THREE.Mesh(winGeomUnitBox, winFrameMat);
-  const mullionH = new THREE.Mesh(winGeomUnitBox, winFrameMat);
-
-  winGroup.add(winPane, frameTop, frameBot, frameLeft, frameRight, mullionV, mullionH);
+  winGroup.add(winBorder, winPane);
   winGroup.visible = false;
   group.add(winGroup);
 
@@ -157,8 +150,8 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       : Math.PI / 3;
     ch.spot.angle = lt.bounce ? Math.PI / 2.2 : coneRad;
     ch.spot.penumbra = lt.bounce ? 0.92 : Math.min(0.95, 0.2 + lt.apparentAngleDeg / 75);
-    ch.spot.shadow.radius = Math.max(1.2, Math.min(12, lt.apparentAngleDeg / 4.2));
-    const nextFar = Math.min(7.5, dist + 3.8);
+    ch.spot.shadow.radius = Math.max(1.8, Math.min(12, lt.apparentAngleDeg / 3.8));
+    const nextFar = Math.min(6.0, dist + 2.4);
     if (Math.abs(ch.spot.shadow.camera.far - nextFar) > 0.15) {
       ch.spot.shadow.camera.far = nextFar;
       ch.spot.shadow.camera.updateProjectionMatrix();
@@ -193,15 +186,13 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       (lt.role === 'background' ? 0.5 : 1.0);
     ch.rect.lookAt(spotTargetPos);
 
-    // Detailed Godox V1 strobe prop + stand + modifier (hidden during Camera POV & PiP)
+    // 2-axis stand-locked Godox V1 strobe prop + stand/table + modifier (hidden in Camera POV & PiP)
     ch.prop.root.visible = showOverlays;
     if (showOverlays) {
-      ch.prop.headPivot.position.copy(srcPos);
-      if (lt.bounce) {
-        ch.prop.headPivot.lookAt(lt.bounce.hitPoint.x, lt.bounce.hitPoint.y, lt.bounce.hitPoint.z);
-      } else {
-        ch.prop.headPivot.lookAt(spotTargetPos);
-      }
+      const aimTarget = lt.bounce
+        ? new THREE.Vector3(lt.bounce.hitPoint.x, lt.bounce.hitPoint.y, lt.bounce.hitPoint.z)
+        : spotTargetPos;
+      ch.prop.aimAt(srcPos, aimTarget);
       const visualMod = lt.bounce ? 'bare' : lt.modifier;
       ch.prop.setModifier(visualMod, modSpec.diameterM, lt.colorHex, true);
       const mount = srcCfg?.mount ?? 'stand';
@@ -236,9 +227,9 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       winRect.intensity = 2.0 * evMult * evalRes.window.relativeIntensity;
       winRect.lookAt(headPos);
 
-      // Architectural recessed window assembly with mullions
+      // Clean minimalist pure-white architectural window pane with razor-thin hairline border
       winGroup.visible = true;
-      const offsetIn = 0.012;
+      const offsetIn = 0.008;
       let ox = wp.x;
       const oy = wp.y;
       let oz = wp.z;
@@ -259,25 +250,11 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
 
       const ww = w.widthM;
       const wh = w.heightM;
-      const frameT = 0.048;
-      const frameD = 0.042;
+      winBorder.scale.set(ww + 0.016, wh + 0.016, 1);
+      winBorder.position.set(0, 0, -0.001);
       winPane.scale.set(ww, wh, 1);
-      winPane.position.set(0, 0, -0.006);
-      winPaneMat.color.copy(wc);
-
-      frameTop.scale.set(ww + frameT * 2, frameT, frameD);
-      frameTop.position.set(0, wh / 2 + frameT / 2, 0.008);
-      frameBot.scale.set(ww + frameT * 2, frameT * 1.15, frameD * 1.4);
-      frameBot.position.set(0, -wh / 2 - frameT / 2, 0.014);
-      frameLeft.scale.set(frameT, wh, frameD);
-      frameLeft.position.set(-ww / 2 - frameT / 2, 0, 0.008);
-      frameRight.scale.set(frameT, wh, frameD);
-      frameRight.position.set(ww / 2 + frameT / 2, 0, 0.008);
-
-      mullionV.scale.set(0.022, wh, 0.022);
-      mullionV.position.set(0, 0, 0.004);
-      mullionH.scale.set(ww, 0.022, 0.022);
-      mullionH.position.set(0, 0.05 * wh, 0.004);
+      winPane.position.set(0, 0, 0.001);
+      winPaneMat.color.copy(wc).lerp(new THREE.Color(0xffffff), 0.35);
     } else {
       winSpot.intensity = 0;
       winRect.intensity = 0;
@@ -318,7 +295,6 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   const dispose = () => {
     channels.forEach((ch) => ch.prop.dispose());
     winGeomUnitPlane.dispose();
-    winGeomUnitBox.dispose();
     winPaneMat.dispose();
     winFrameMat.dispose();
   };
