@@ -179,7 +179,7 @@ export class HybridStudioEngine {
     this.state = { ...initialState };
     this.onStatus = onStatus;
     this.isMobile = window.innerWidth < 768 || navigator.maxTouchPoints > 2;
-    this.defaultTargetSamples = this.isMobile ? 32 : 48;
+    this.defaultTargetSamples = this.isMobile ? 36 : 64;
     this.targetSamples = this.defaultTargetSamples;
 
     RectAreaLightUniformsLib.init();
@@ -994,7 +994,7 @@ export class HybridStudioEngine {
     if (!this.pathTracer) {
       const pt = new WebGLPathTracer(this.renderer);
       const isSw = this.isSoftwareRenderer();
-      pt.bounces = isSw ? 4 : 5;
+      pt.bounces = 3;
       pt.multipleImportanceSampling = true;
       pt.filterGlossyFactor = 0.85;
       pt.renderDelay = 0;

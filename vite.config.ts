@@ -42,6 +42,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest,glb}'],
         globIgnores: ['**/pathtracer-*.js', 'models/lee-perry-smith/**', 'sandbox.html', '**/sandbox-*.js'],
+        navigateFallbackDenylist: [/sandbox/],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
