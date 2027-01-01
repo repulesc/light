@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -40,6 +41,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest,glb}'],
+        globIgnores: ['**/pathtracer-*.js', 'models/lee-perry-smith/**', 'sandbox.html', '**/sandbox-*.js'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
@@ -49,10 +51,15 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        sandbox: resolve(__dirname, 'sandbox.html'),
+      },
       output: {
         manualChunks: {
           three: ['three'],
           react: ['react', 'react-dom'],
+          pathtracer: ['three-gpu-pathtracer', 'three-mesh-bvh'],
         },
       },
     },
