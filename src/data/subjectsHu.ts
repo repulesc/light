@@ -79,7 +79,7 @@ export const SUBJECT_GUIDES_HU: Record<string, SubjectGuideHu> = {
     recommendedAdjustments: [
       'Lépj hátra 50–70 mm-re a 24–70 f/4-gyel a természetes arányokért.',
       'Tedd a főfényt közelebb az orr irányához (0–30°).',
-      'Fordítsa a modell az orrát enyhén a főfény felé.',
+      'Kérd meg az alanyt, hogy fordítsa az orrát enyhén a főfény felé.',
     ],
     avoidActions: [
       '90°-os felező vagy meredek fenti fény, ami a szájig veti az orr árnyékát.',
@@ -135,15 +135,15 @@ export const SUBJECT_GUIDES_HU: Record<string, SubjectGuideHu> = {
     subtitle: 'Tükröződő lencsék a kamera felé',
     opticalCause: 'Tiszta visszaverődési törvény (beesési = visszaverődési szög): a lencse tükörkúpjában lévő fény vakító foltot éget a szem elé.',
     recommendedAdjustments: [
-      'Emeld +15–20°-kal magasabbra és vidd kijjebb (~45–60°) a főfényt.',
-      'Döntse le kissé az állát a modell, vagy emeld meg 3 mm-rel a szemüveg szárát.',
-      'Kapcsold be a Szemüveg opciót a 3D Stúdió Nézet menüjében.',
+      'Emeld +35–45°-os magasságra és vidd kijjebb (~45–60°) a főfényt.',
+      'Kérd meg az alanyt, hogy döntse le kissé az állát, vagy emeld meg 3 mm-rel a szemüveg szárát a füle mögött.',
+      'A 3D Stúdió szobanézetében ellenőrizd, hogy a fényiránya kívül essen a lencse visszaverési kúpján.',
     ],
     avoidActions: [
       'Alacsony, közvetlenül kamera mögötti nagy diffúzor vagy ablak.',
       'Szemmagasságú vázra szerelt közvetlen vaku.',
     ],
-    quickTip: 'Kapcsold be a Szemüveget a Stúdióban, és emeld/fordítsd a vakut, amíg TISZTA lesz.',
+    quickTip: 'Emeld feljebb (+15–20°) és vidd oldalra (45°–60°) a főfényt, hogy a csillanás elhagyja a lencsét.',
   },
   'dark-skin': {
     title: 'Sötétebb bőrtónus',

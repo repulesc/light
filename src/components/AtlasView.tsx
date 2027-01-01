@@ -8,13 +8,14 @@ import { evaluateScene } from '../lib/physics';
 import type { SetupCategory } from '../types/lighting';
 import { SetupDetailSheet } from './SetupDetailSheet';
 import { SetupRow } from './SetupRow';
+import { LocaleSwitch } from './LocaleSwitch';
 
 interface AtlasViewProps {
   onNavigateStudio: () => void;
 }
 
 export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
-  const { state, locale, t, setLocale, activeRoom, openSetupInStudio, toggleBookmark, toggleCompare } =
+  const { state, locale, t, activeRoom, openSetupInStudio, toggleBookmark, toggleCompare } =
     useAppState();
   const [category, setCategory] = useState<'all' | SetupCategory | 'saved'>('all');
   const [myGearOnly, setMyGearOnly] = useState(true);
@@ -70,18 +71,13 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
 
   return (
     <div className="min-h-dvh bg-[#000000]">
-      {/* Refined Swiss OLED top header: LIGHT dominates, quiet monochrome My Kit & inline EN/HU, flush hairline tab rail */}
+      {/* Refined Swiss OLED top header: solo LIGHT wordmark, quiet My Kit & universal EN/HU, flush hairline tab rail */}
       <header className="pt-safe sticky top-0 z-20 border-b border-[#1C1C1E] bg-[#000000]/96 backdrop-blur-md">
         <div className="mx-auto max-w-2xl">
           <div className="flex items-center justify-between gap-3 px-4 pb-2.5 pt-3.5">
-            <div className="flex items-baseline gap-2.5">
-              <h1 className="font-mono-tech text-[15px] font-semibold tracking-[0.20em] text-[#F5F5F7]">
-                {APP_NAME}
-              </h1>
-              <span className="font-mono-tech text-[12px] text-[#8E8E93]">
-                {rows.length}
-              </span>
-            </div>
+            <h1 className="font-mono-tech text-[15px] font-semibold tracking-[0.20em] text-[#F5F5F7]">
+              {APP_NAME}
+            </h1>
 
             <div className="flex items-center gap-3">
               <button
@@ -100,39 +96,7 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
 
               <span className="h-3 w-px bg-[#2C2C2E]" aria-hidden="true" />
 
-              <div
-                className="font-mono-tech flex shrink-0 items-center gap-1 text-[11.5px] tracking-[0.06em]"
-                role="group"
-                aria-label="Language"
-              >
-                <button
-                  type="button"
-                  onClick={() => setLocale('en')}
-                  aria-pressed={locale === 'en'}
-                  className={
-                    locale === 'en'
-                      ? 'font-semibold text-[#F5F5F7]'
-                      : 'text-[#6E6E73] hover:text-[#A1A1A6]'
-                  }
-                >
-                  EN
-                </button>
-                <span className="text-[#3A3A3E]" aria-hidden="true">
-                  /
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLocale('hu')}
-                  aria-pressed={locale === 'hu'}
-                  className={
-                    locale === 'hu'
-                      ? 'font-semibold text-[#F5F5F7]'
-                      : 'text-[#6E6E73] hover:text-[#A1A1A6]'
-                  }
-                >
-                  HU
-                </button>
-              </div>
+              <LocaleSwitch />
             </div>
           </div>
 
@@ -163,7 +127,7 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
             </div>
           </div>
 
-          {/* Flush Swiss hairline tab rail */}
+          {/* Flush Swiss hairline tab rail + quiet count aligned right */}
           <nav
             aria-label="Categories"
             className="scroll-rail flex items-center gap-5 overflow-x-auto px-4"
@@ -190,6 +154,9 @@ export function AtlasView({ onNavigateStudio }: AtlasViewProps) {
                 </button>
               );
             })}
+            <span className="font-mono-tech ml-auto shrink-0 whitespace-nowrap pl-2 text-[11.5px] text-[#6E6E73]">
+              {rows.length}
+            </span>
           </nav>
         </div>
       </header>

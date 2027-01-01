@@ -38,7 +38,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Slow multi-stand setups that freeze natural movement and create camera anxiety.',
       'Extremely dark 8:1 chiaroscuro unless specifically aiming for moody fine art.',
     ],
-    linkedSetupIds: ['window-45-feathered', 'bounce-side-wall', 'one-loop'],
+    linkedSetupIds: ['window-45-feathered', 'bounce-side-wall', 'one-loop', 'editorial-lindbergh-mono', 'bounce-behind-shoulder'],
     quickTip: 'Prioritize fast, repeatable light (window or side-wall bounce) so you can chase authentic expression.',
   },
   {
@@ -55,7 +55,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Small bare flash or 90° split lighting unless intentionally celebrating rugged character texture.',
       'Steep overhead bounce that carves harsh under-eye and nasolabial folds.',
     ],
-    linkedSetupIds: ['two-clamshell', 'one-butterfly-paramount', 'bounce-avedon-wall'],
+    linkedSetupIds: ['two-clamshell', 'one-butterfly-paramount', 'bounce-avedon-wall', 'editorial-feathered-edge', 'window-front'],
     quickTip: 'Want flattering? Move light closer to the lens AND closer to the face. Want gritty character? Swing it to 80° side.',
   },
   {
@@ -72,7 +72,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Overhead ceiling bounce (>55° elevation) — worst possible angle for dark circles.',
       'High butterfly/Rembrandt without lower fill.',
     ],
-    linkedSetupIds: ['two-clamshell', 'bounce-avedon-wall', 'window-front'],
+    linkedSetupIds: ['two-clamshell', 'bounce-avedon-wall', 'window-front', 'two-key-fill', 'bounce-behind-shoulder'],
     quickTip: 'Your real-world instinct was 100% right: axial + low fill literally erases tear-trough shadows optically.',
   },
   {
@@ -89,7 +89,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Split lighting (90°) or steep overhead light that throws a long distracting shadow past the lip.',
       'Standing under 1.0 m with a wide lens.',
     ],
-    linkedSetupIds: ['one-butterfly-paramount', 'one-loop', 'window-front'],
+    linkedSetupIds: ['one-butterfly-paramount', 'one-loop', 'window-front', 'two-clamshell', 'bounce-avedon-wall'],
     quickTip: 'Move the subject’s nose closer toward the light axis AND step back to 65–70 mm.',
   },
   {
@@ -106,7 +106,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Broad flat axial light directly in front of a bright white background.',
       'Low eye-level camera angle.',
     ],
-    linkedSetupIds: ['one-short-broad', 'one-rembrandt', 'window-rembrandt-side'],
+    linkedSetupIds: ['one-short-broad', 'one-rembrandt', 'window-rembrandt-side', 'one-split', 'editorial-karsh-pool'],
     quickTip: 'Short lighting + shadow away from a white wall visually slims instantly.',
   },
   {
@@ -122,7 +122,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     avoidActions: [
       'Gridded side Rembrandt/Split with negative fill (can look harsh or sunken).',
     ],
-    linkedSetupIds: ['window-front', 'bounce-behind-shoulder', 'two-key-fill'],
+    linkedSetupIds: ['window-front', 'bounce-behind-shoulder', 'two-key-fill', 'bounce-side-wall', 'editorial-platon-sculpt'],
     quickTip: 'Light the wider cheek toward the camera and open shadows with a white wall.',
   },
   {
@@ -138,7 +138,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     avoidActions: [
       'Unflagged ceiling bounce or >45° elevated butterfly/Rembrandt setups.',
     ],
-    linkedSetupIds: ['window-front', 'two-clamshell', 'bounce-side-wall'],
+    linkedSetupIds: ['window-front', 'two-clamshell', 'bounce-side-wall', 'two-key-fill', 'bounce-avedon-wall'],
     quickTip: 'Lower the light stand until the cornea lights up — catchlights tell you instantly when the brow clears.',
   },
   {
@@ -147,17 +147,16 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
     subtitle: 'Flat/curved reflective lenses facing the camera',
     opticalCause: 'Pure vector reflection (θi = θr): any source sitting inside the Family of Angles cone off the front lens plane burns a white square straight across the iris.',
     recommendedAdjustments: [
-      'Raise key light +15–20° higher AND push further off-axis (~45°–60° azimuth).',
-      'Slightly lower chin or nudge the temples up 3–5 mm on the back of the ears to tilt lenses downward.',
-      'Toggle Glasses ON inside Studio 3D to check exact glare margin mathematically.',
+      'Raise key light to +35°–45° elevation AND swing it wider off-axis (~45°–60° azimuth).',
+      'Ask the subject to lower their chin slightly or lift the temple arms 3–5 mm behind the ears to angle lenses downward.',
+      'Use Room Orbit in Studio 3D to verify the key vector clears the front lens reflection cone (θi = θr).',
     ],
     avoidActions: [
       'Large umbrellas/windows positioned low and directly behind the camera.',
       'Axial direct flash at eye height.',
     ],
-    linkedSetupIds: ['one-rembrandt', 'one-loop', 'editorial-feathered-edge'],
-    quickTip: 'Switch on Glasses in Studio 3D — raise/widen until the Glare readout flips CLEAR.',
-    previewGlasses: true,
+    linkedSetupIds: ['one-rembrandt', 'one-loop', 'editorial-feathered-edge', 'one-short-broad', 'editorial-lindbergh-mono'],
+    quickTip: 'Push the key both HIGHER (+15–20°) and WIDER (45°–60° off-axis) to throw lens reflections away from the lens.',
   },
   {
     id: 'dark-skin',
@@ -173,7 +172,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Tiny bare hard sources creating sharp white pinhole dots on forehead and cheeks.',
       'Dim muddy ambient-dominated bounce without crisp specular direction.',
     ],
-    linkedSetupIds: ['window-diffused-sun', 'bounce-side-wall', 'one-butterfly-paramount'],
+    linkedSetupIds: ['window-diffused-sun', 'bounce-side-wall', 'one-butterfly-paramount', 'editorial-feathered-edge', 'two-key-bg-wash'],
     quickTip: 'Shape the shape of the specular reflection: big smooth light close by paints gorgeous golden/bronze form.',
   },
   {
@@ -190,7 +189,7 @@ export const SUBJECT_TRAIT_GUIDES: SubjectTraitGuide[] = [
       'Overhead ceiling bounce directly above the subject.',
       'Steep overhead grids directly above head height.',
     ],
-    linkedSetupIds: ['bounce-side-wall', 'one-loop', 'one-split'],
+    linkedSetupIds: ['bounce-side-wall', 'one-loop', 'one-split', 'window-45-feathered', 'editorial-lindbergh-mono'],
     quickTip: 'Lower the key light slightly and keep the top of the skull out of the specular hotspot zone.',
   },
 ];

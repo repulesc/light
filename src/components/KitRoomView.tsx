@@ -1,11 +1,18 @@
 import { useRef, useState } from 'react';
 import { Check, ChevronDown, Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
-import { MODIFIER_LIST } from '../data/gear';
+import { MODIFIER_LIST, STROBE_UNIT_LIST, STROBE_UNITS } from '../data/gear';
 import { getRoomDisplayName } from '../data/localize';
 import { hexToAlbedo } from '../data/rooms';
-import type { ModifierId, RoomConfig, StrobeUnitId, WallClutter } from '../types/lighting';
+import type {
+  ModifierId,
+  RoomConfig,
+  StrobeUnitCategory,
+  StrobeUnitId,
+  WallClutter,
+} from '../types/lighting';
 import type { CustomPreset } from '../types/user';
+import { LocaleSwitch } from './LocaleSwitch';
 
 interface KitRoomViewProps {
   onNavigateStudio: () => void;
@@ -161,39 +168,48 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
     setNewRoomName('');
   };
 
-  const primaryOptions: Array<{ value: StrobeUnitId; label: string }> = [
-    { value: 'godox-v1-mid', label: 'V1 Mid' },
-    { value: 'godox-it32', label: 'iT32' },
-    { value: 'studio-200ws', label: '200 Ws' },
-    { value: 'studio-400ws', label: '400 Ws' },
+  const strobeCategories: StrobeUnitCategory[] = [
+    'speedlight',
+    'portable',
+    'monolight',
+    'led',
+    'custom',
   ];
 
-  const secondaryOptions: Array<{ value: string; label: string }> = [
-    { value: 'none', label: t.kit.none },
-    { value: 'godox-it32', label: 'iT32' },
-    { value: 'godox-v1-mid', label: 'V1 Mid' },
-    { value: 'studio-200ws', label: '200 Ws' },
-  ];
+  const renderStrobeSpecs = (unitId: StrobeUnitId | null) => {
+    if (!unitId) return null;
+    const spec = STROBE_UNITS[unitId] ?? STROBE_UNITS.custom;
+    const powerText = spec.category === 'led' ? `${spec.shortName} · eq. GN ${spec.guideNumber50m}` : `${spec.wattSeconds} Ws · GN ${spec.guideNumber50m}`;
+    const minText = spec.category === 'led' ? `min ${spec.minPowerLabel}` : `min ${spec.minPowerLabel} · ${spec.recycleSec.toFixed(1)}s`;
+    return (
+      <p className="font-mono-tech mt-1.5 text-[11px] text-[#8E8E93]">
+        {powerText} · {minText} · {spec.mountSystem}
+      </p>
+    );
+  };
 
   return (
     <div className="min-h-dvh bg-[#000000] pb-[calc(88px+env(safe-area-inset-bottom,0px))]">
-      {/* Exact Emulsion ProfileView sticky header */}
+      {/* Consistent header with universal top-right EN/HU switch */}
       <header className="pt-safe sticky top-0 z-20 border-b border-[#1C1C1E] bg-[#000000]/96 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-start justify-between gap-3 px-4 py-3.5">
           <div>
-            <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#F5F5F7]">
+            <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[#F5F5F7]">
               {t.kit.title}
             </h1>
             <p className="mt-0.5 text-[12.5px] text-[#8E8E93]">{t.kit.subtitle}</p>
           </div>
-          <button
-            type="button"
-            onClick={resetKit}
-            className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[12px] text-[#A1A1A6] hover:text-[#F5F5F7]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
-            {t.kit.resetKit}
-          </button>
+          <div className="flex items-center gap-3 pt-0.5">
+            <button
+              type="button"
+              onClick={resetKit}
+              className="inline-flex h-[32px] shrink-0 items-center gap-1 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 text-[12px] text-[#A1A1A6] hover:text-[#F5F5F7]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+              {t.kit.resetKit}
+            </button>
+            <LocaleSwitch />
+          </div>
         </div>
       </header>
 
@@ -204,24 +220,71 @@ export function KitRoomView({ onNavigateStudio }: KitRoomViewProps) {
             {t.kit.gearTitle}
           </h2>
 
-          <ChipGroup<StrobeUnitId>
-            label={t.kit.primaryStrobe}
-            value={state.kit.primaryStrobe}
-            options={primaryOptions}
-            onChange={(primaryStrobe) => updateKit((prev) => ({ ...prev, primaryStrobe }))}
-          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="primary-light-select"
+                className="font-mono-tech mb-2 block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]"
+              >
+                {t.kit.primaryStrobe}
+              </label>
+              <select
+                id="primary-light-select"
+                value={state.kit.primaryStrobe}
+                onChange={(e) =>
+                  updateKit((prev) => ({
+                    ...prev,
+                    primaryStrobe: e.target.value as StrobeUnitId,
+                  }))
+                }
+                className="h-[40px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] text-[#F5F5F7] focus:border-[#F5F5F7] focus:outline-none"
+              >
+                {strobeCategories.map((cat) => (
+                  <optgroup key={cat} label={t.kit.strobeGroups[cat]}>
+                    {STROBE_UNIT_LIST.filter((u) => u.category === cat).map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              {renderStrobeSpecs(state.kit.primaryStrobe)}
+            </div>
 
-          <ChipGroup<string>
-            label={t.kit.secondaryStrobe}
-            value={state.kit.secondaryStrobe ?? 'none'}
-            options={secondaryOptions}
-            onChange={(val) =>
-              updateKit((prev) => ({
-                ...prev,
-                secondaryStrobe: val === 'none' ? null : (val as StrobeUnitId),
-              }))
-            }
-          />
+            <div>
+              <label
+                htmlFor="secondary-light-select"
+                className="font-mono-tech mb-2 block text-[11px] uppercase tracking-[0.06em] text-[#8E8E93]"
+              >
+                {t.kit.secondaryStrobe}
+              </label>
+              <select
+                id="secondary-light-select"
+                value={state.kit.secondaryStrobe ?? 'none'}
+                onChange={(e) =>
+                  updateKit((prev) => ({
+                    ...prev,
+                    secondaryStrobe:
+                      e.target.value === 'none' ? null : (e.target.value as StrobeUnitId),
+                  }))
+                }
+                className="h-[40px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] text-[#F5F5F7] focus:border-[#F5F5F7] focus:outline-none"
+              >
+                <option value="none">{t.kit.none}</option>
+                {strobeCategories.map((cat) => (
+                  <optgroup key={cat} label={t.kit.strobeGroups[cat]}>
+                    {STROBE_UNIT_LIST.filter((u) => u.category === cat).map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              {renderStrobeSpecs(state.kit.secondaryStrobe)}
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-[auto_1fr]">
             <ChipGroup<number>

@@ -37,11 +37,11 @@ export function computeExposure(
   bounce: BounceSolution | null,
   camera: CameraConfig,
 ): ExposureReadout {
-  const unit = STROBE_UNITS[light.unitId];
+  const unit = STROBE_UNITS[light.unitId] ?? STROBE_UNITS.custom;
   const mod = MODIFIERS[light.modifier];
   const gel = GELS[light.gel];
 
-  // Adjust GN slightly when bare head zooms (V1 Mid 24–105 mm).
+  // Adjust GN slightly when bare head zooms (e.g. V1 Mid 24–105 mm).
   let zoomGainEv = 0;
   if (unit.zoomRangeMm[1] > unit.zoomRangeMm[0] && light.modifier === 'bare') {
     const clampedZoom = Math.min(unit.zoomRangeMm[1], Math.max(unit.zoomRangeMm[0], light.zoomMm));
@@ -62,15 +62,18 @@ export function computeExposure(
   const effectiveGnIso = effectiveGn100 * Math.sqrt(Math.max(50, camera.iso) / 100);
 
   // Target exposure offset relative to the chosen camera f-stop
-  // (e.g. a fill light at -1.5 EV needs 2^(-1.5) less light energy)
   const targetFNumber = camera.aperture * Math.pow(2, light.powerOffsetEv / 2);
   const effDist = bounce ? bounce.totalPathM : Math.max(0.25, directDistanceM);
   const requiredGn = targetFNumber * effDist;
 
-  // Power fraction is proportional to (requiredGn / maxGn)^2
   const requiredPowerFraction = Math.pow(requiredGn / Math.max(0.1, effectiveGnIso), 2);
   const headroomEv = Math.log2(1 / Math.max(1e-4, requiredPowerFraction));
-  const powerLabel = formatPowerFraction(requiredPowerFraction, unit.minPowerFraction);
+  const powerLabel =
+    unit.category === 'led'
+      ? requiredPowerFraction > 1.05
+        ? `OVER (+${Math.log2(requiredPowerFraction).toFixed(1)} EV)`
+        : `${Math.max(1, Math.min(100, Math.round(requiredPowerFraction * 100)))}%`
+      : formatPowerFraction(requiredPowerFraction, unit.minPowerFraction);
 
   let status: ExposureStatus = 'optimal';
   let tip = `${unit.shortName} runs comfortably around ${powerLabel} at f/${camera.aperture}, ISO ${camera.iso}.`;
@@ -81,10 +84,13 @@ export function computeExposure(
     tip = `Short by ${stopsShort.toFixed(1)} EV on ${unit.shortName}. Raise ISO to ${Math.min(3200, Math.round(camera.iso * Math.pow(2, Math.ceil(stopsShort))))}, open aperture, or move source closer.`;
   } else if (requiredPowerFraction > 0.65) {
     status = 'near-limit';
-    tip = `Near full power (${powerLabel}). Longer ~${unit.recycleSec.toFixed(1)}s recycle; bump ISO +1 stop for faster bursts.`;
+    tip =
+      unit.category === 'led'
+        ? `Near max dimmer output (${powerLabel}). Raise ISO or move fixture closer for headroom.`
+        : `Near full power (${powerLabel}). Longer ~${unit.recycleSec.toFixed(1)}s recycle; bump ISO +1 stop for faster bursts.`;
   } else if (requiredPowerFraction < unit.minPowerFraction * 0.85) {
     status = 'too-bright';
-    tip = `Exceeds minimum ${unit.minPowerLabel} power. Move flash back, stop down aperture, or lower ISO.`;
+    tip = `Exceeds minimum ${unit.minPowerLabel} power. Move source back, stop down aperture, or lower ISO.`;
   }
 
   return {

@@ -30,11 +30,24 @@ export type MountType = 'stand' | 'shelf-table' | 'on-camera' | 'floor';
 
 export type BounceTarget = 'none' | 'ceiling' | 'left-wall' | 'right-wall' | 'rear-wall';
 
+export type StrobeUnitCategory = 'speedlight' | 'portable' | 'monolight' | 'led' | 'custom';
+
 export type StrobeUnitId =
   | 'godox-v1-mid'
+  | 'godox-v1'
   | 'godox-it32'
+  | 'speedlight-gn60'
+  | 'profoto-a10'
+  | 'godox-ad100pro'
   | 'studio-200ws'
+  | 'profoto-b10x'
   | 'studio-400ws'
+  | 'godox-ad600pro'
+  | 'profoto-d2-500'
+  | 'studio-1000ws'
+  | 'led-cob-60w'
+  | 'led-cob-150w'
+  | 'led-cob-300w'
   | 'custom';
 
 export interface LightSourceConfig {
@@ -126,6 +139,12 @@ export interface CameraConfig {
   shutterSpeedDenom: number;
 }
 
+export interface HeadPoseConfig {
+  yawDeg: number;
+  pitchDeg: number;
+  rollDeg: number;
+}
+
 export interface SceneConfig {
   lights: LightSourceConfig[];
   reflector: ReflectorConfig;
@@ -133,7 +152,8 @@ export interface SceneConfig {
   room: RoomConfig;
   camera: CameraConfig;
   headModel: 'asaro' | 'sculpted';
-  glasses: boolean;
+  headPose?: HeadPoseConfig;
+  glasses?: boolean;
 }
 
 export type SetupCategory = 'window' | 'bounce' | 'single-strobe' | 'two-source';

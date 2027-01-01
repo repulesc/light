@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { getChecklistText, getSetupText, getSubjectText } from '../data/localize';
 import { SETUP_BY_ID } from '../data/setups';
 import { NON_LIGHTING_CHECKLIST, SUBJECT_TRAIT_GUIDES } from '../data/subjects';
 import { GlossaryText } from './GlossaryText';
+import { LocaleSwitch } from './LocaleSwitch';
 
 interface SubjectsViewProps {
   onNavigateStudio: () => void;
@@ -26,15 +26,19 @@ const SKIN_IDS = new Set([
   'dark-skin',
 ]);
 
-type SelectionId = string; // trait id or 'checklist'
-
 export function SubjectsView({ onNavigateStudio }: SubjectsViewProps) {
-  const { locale, t, openSetupInStudio, setStudioScene } = useAppState();
-  const [selectedId, setSelectedId] = useState<SelectionId>('eyeglasses');
+  const {
+    locale,
+    t,
+    selectedSubjectId: selectedId,
+    setSelectedSubjectId: setSelectedId,
+    setStudioSubjectFilter,
+    setOpenStudioPresetsTab,
+    openSetupInStudio,
+  } = useAppState();
 
   const geometryGuides = SUBJECT_TRAIT_GUIDES.filter((g) => GEOMETRY_IDS.has(g.id));
   const skinGuides = SUBJECT_TRAIT_GUIDES.filter((g) => SKIN_IDS.has(g.id));
-  // Keep any unmapped future guide visible under geometry so nothing gets dropped
   const extraGuides = SUBJECT_TRAIT_GUIDES.filter(
     (g) => !GEOMETRY_IDS.has(g.id) && !SKIN_IDS.has(g.id),
   );
@@ -46,23 +50,26 @@ export function SubjectsView({ onNavigateStudio }: SubjectsViewProps) {
     : SUBJECT_TRAIT_GUIDES.find((g) => g.id === selectedId) ?? SUBJECT_TRAIT_GUIDES[0];
   const activeTxt = activeGuide ? getSubjectText(activeGuide, locale) : null;
 
-  const openLinkedInStudio = (setupId: string, enableGlasses?: boolean) => {
+  const openLinkedInStudio = (setupId: string, openPresetsRail = false) => {
+    if (activeGuide) setStudioSubjectFilter(activeGuide.id);
+    setOpenStudioPresetsTab(openPresetsRail);
     openSetupInStudio(setupId, false);
-    if (enableGlasses) {
-      setStudioScene((prev) => ({ ...prev, glasses: true }));
-    }
     onNavigateStudio();
   };
 
   return (
     <div className="min-h-dvh bg-[#000000] pb-[calc(84px+env(safe-area-inset-bottom,0px))]">
-      {/* Clean header — language stays consistently in Atlas & Studio View menu */}
       <header className="pt-safe sticky top-0 z-20 border-b border-[#1C1C1E] bg-[#000000]/96 backdrop-blur-md">
-        <div className="mx-auto max-w-5xl px-4 py-3.5 lg:px-6">
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#F5F5F7]">
-            {t.subjects.title}
-          </h1>
-          <p className="mt-0.5 text-[13px] text-[#8E8E93]">{t.subjects.subtitle}</p>
+        <div className="mx-auto flex max-w-5xl items-start justify-between gap-3 px-4 py-3.5 lg:px-6">
+          <div>
+            <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[#F5F5F7]">
+              {t.subjects.title}
+            </h1>
+            <p className="mt-0.5 text-[13px] text-[#8E8E93]">{t.subjects.subtitle}</p>
+          </div>
+          <div className="pt-1">
+            <LocaleSwitch />
+          </div>
         </div>
       </header>
 
@@ -327,7 +334,7 @@ export function SubjectsView({ onNavigateStudio }: SubjectsViewProps) {
                       <button
                         key={sid}
                         type="button"
-                        onClick={() => openLinkedInStudio(sid, activeGuide.previewGlasses)}
+                        onClick={() => openLinkedInStudio(sid, false)}
                         className="flex h-[44px] w-full items-center justify-between rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3.5 text-[14px] font-medium text-[#F5F5F7] transition-colors hover:border-[#6E6E73]"
                       >
                         <span>{getSetupText(s, locale).name}</span>
@@ -335,6 +342,15 @@ export function SubjectsView({ onNavigateStudio }: SubjectsViewProps) {
                       </button>
                     );
                   })}
+                  {activeGuide.linkedSetupIds[0] ? (
+                    <button
+                      type="button"
+                      onClick={() => openLinkedInStudio(activeGuide.linkedSetupIds[0], true)}
+                      className="mt-2 flex h-[40px] w-full items-center justify-center rounded-[8px] border border-dashed border-[#3A3A3E] bg-transparent px-3.5 text-[13px] font-medium text-[#A1A1A6] transition-colors hover:border-[#8E8E93] hover:text-[#F5F5F7]"
+                    >
+                      {t.subjects.rankAllInStudio}
+                    </button>
+                  ) : null}
                 </div>
               </section>
             </div>

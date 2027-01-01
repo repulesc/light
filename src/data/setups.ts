@@ -1,5 +1,6 @@
 import type {
   CameraConfig,
+  HeadPoseConfig,
   LightingSetup,
   LightSourceConfig,
   ReflectorConfig,
@@ -65,6 +66,7 @@ function makeScene(overrides: {
   room?: RoomConfig;
   camera?: Partial<CameraConfig>;
   headModel?: 'asaro' | 'sculpted';
+  headPose?: HeadPoseConfig;
   glasses?: boolean;
 }): SceneConfig {
   return {
@@ -77,6 +79,7 @@ function makeScene(overrides: {
     room: { ...(overrides.room ?? ROOM_BY_ID['living-room']) },
     camera: { ...defaultCam, ...(overrides.camera ?? {}) },
     headModel: overrides.headModel ?? 'sculpted',
+    headPose: overrides.headPose ?? { yawDeg: 0, pitchDeg: 0, rollDeg: 0 },
     glasses: overrides.glasses ?? false,
   };
 }
@@ -874,6 +877,7 @@ export const LIGHTING_SETUPS: LightingSetup[] = [
       },
       room: { ...LIVING, wallColor: '#7D766E', wallAlbedo: 0.31 },
       camera: { focalLengthMm: 70, aperture: 4, iso: 100 },
+      headPose: { yawDeg: -14, pitchDeg: -2, rollDeg: 0 },
     }),
     recommendedTraits: ['wide-round-face', 'eyeglasses'],
     avoidTraits: ['tired-eyes', 'deep-set-eyes'],
@@ -993,6 +997,7 @@ export const LIGHTING_SETUPS: LightingSetup[] = [
       },
       room: { ...LIVING, wallColor: '#8B847C', wallAlbedo: 0.34 },
       camera: { focalLengthMm: 70, aperture: 4, iso: 100 },
+      headPose: { yawDeg: -24, pitchDeg: -3, rollDeg: 0 },
     }),
     recommendedTraits: ['wide-round-face'],
     avoidTraits: ['narrow-angular'],

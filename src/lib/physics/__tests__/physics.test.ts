@@ -277,4 +277,37 @@ describe('Optical Physics Engine', () => {
     expect(clamshell.scene.lights.filter((l) => l.enabled).length).toBe(2);
     expect(clamshell.scene.lights.filter((l) => l.enabled && l.mount === 'stand').length).toBe(1);
   });
+
+  it('supports universal strobe catalog, continuous LED % output, headPose, and expanded subject links', async () => {
+    const { SETUP_BY_ID } = await import('../../../data/setups');
+    const { SUBJECT_TRAIT_GUIDES } = await import('../../../data/subjects');
+    const { STROBE_UNIT_LIST } = await import('../../../data/gear');
+
+    expect(STROBE_UNIT_LIST.length).toBeGreaterThanOrEqual(15);
+
+    const b10xEval = evaluateScene(
+      baseScene({ lights: [baseLight({ unitId: 'profoto-b10x', distanceM: 1.5, modifier: 'octabox-90' })] }),
+      DEFAULT_USER_KIT,
+    );
+    const ad600Eval = evaluateScene(
+      baseScene({ lights: [baseLight({ unitId: 'godox-ad600pro', distanceM: 1.5, modifier: 'octabox-90' })] }),
+      DEFAULT_USER_KIT,
+    );
+    expect(ad600Eval.primaryKey!.exposure.headroomEv).toBeGreaterThan(b10xEval.primaryKey!.exposure.headroomEv);
+
+    const ledEval = evaluateScene(
+      baseScene({
+        camera: { focalLengthMm: 50, aperture: 2.8, iso: 800, shutterSpeedDenom: 125 },
+        lights: [baseLight({ unitId: 'led-cob-150w', distanceM: 1.2, modifier: 'bare' })],
+      }),
+      DEFAULT_USER_KIT,
+    );
+    expect(ledEval.primaryKey!.exposure.powerLabel).toMatch(/%$/);
+
+    expect(SETUP_BY_ID['one-short-broad'].scene.headPose?.yawDeg).toBeLessThan(0);
+    expect(SETUP_BY_ID['one-rembrandt'].scene.headPose?.yawDeg).toBeLessThan(0);
+    for (const g of SUBJECT_TRAIT_GUIDES) {
+      expect(g.linkedSetupIds.length).toBeGreaterThanOrEqual(4);
+    }
+  });
 });

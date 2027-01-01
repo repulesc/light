@@ -169,6 +169,21 @@ export interface Translations {
     cancel: string;
     savePreset: string;
     moreWarnings: (n: number) => string;
+    tabControls: string;
+    tabPresets: string;
+    subjectFilterLabel: string;
+    subjectFilterAll: string;
+    tierRecommended: string;
+    tierAdaptable: string;
+    tierAvoid: string;
+    poseTitle: string;
+    poseFront: string;
+    poseThreeQuarterL: string;
+    poseThreeQuarterR: string;
+    poseChinDown: string;
+    poseProfile: string;
+    poseYaw: string;
+    posePitch: string;
   };
   subjects: {
     title: string;
@@ -182,6 +197,7 @@ export interface Translations {
     avoid: string;
     ruleOfThumb: string;
     openInStudio: string;
+    rankAllInStudio: string;
     glareBadge: string;
     close: string;
   };
@@ -230,6 +246,7 @@ export interface Translations {
     exportJson: string;
     noPresets: string;
     openStudio: string;
+    strobeGroups: Record<'speedlight' | 'portable' | 'monolight' | 'led' | 'custom', string>;
   };
   toasts: {
     kitReset: string;
@@ -432,6 +449,21 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       cancel: 'Cancel',
       savePreset: 'Save',
       moreWarnings: (n) => `+${n} more`,
+      tabControls: 'Controls',
+      tabPresets: 'Presets',
+      subjectFilterLabel: 'Subject',
+      subjectFilterAll: 'All traits (grouped)',
+      tierRecommended: 'Recommended',
+      tierAdaptable: 'Adaptable / Neutral',
+      tierAvoid: 'Avoid',
+      poseTitle: 'Head Pose',
+      poseFront: 'Front',
+      poseThreeQuarterL: '3/4 L',
+      poseThreeQuarterR: '3/4 R',
+      poseChinDown: 'Chin ↓',
+      poseProfile: 'Profile',
+      poseYaw: 'Turn (Yaw)',
+      posePitch: 'Tilt (Pitch)',
     },
     subjects: {
       title: 'Subjects',
@@ -445,6 +477,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       avoid: 'Avoid',
       ruleOfThumb: 'Key Rule',
       openInStudio: 'Test in 3D Studio',
+      rankAllInStudio: 'Rank all setups in Studio for this trait',
       glareBadge: 'Glare check',
       close: 'Close',
     },
@@ -455,8 +488,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       langTitle: 'Language',
       langDesc: 'Switch interface, breakdowns, and glossary between English and Hungarian.',
       gearTitle: 'Gear & Mounting',
-      primaryStrobe: 'Primary Strobe',
-      secondaryStrobe: 'Secondary Strobe',
+      primaryStrobe: 'Primary Light',
+      secondaryStrobe: 'Secondary Light',
       none: 'None',
       stands: 'Stands',
       standOption: (n) => `${n}`,
@@ -493,6 +526,13 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       exportJson: 'Export',
       noPresets: 'No saved presets yet.',
       openStudio: 'Open in Studio',
+      strobeGroups: {
+        speedlight: 'Speedlights & On-Camera',
+        portable: 'Portable Battery Strobes',
+        monolight: 'AC Studio Monolights',
+        led: 'Continuous COB LEDs',
+        custom: 'Custom Baseline',
+      },
     },
     toasts: {
       kitReset: 'Profile reset to default Godox setup',
@@ -590,8 +630,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       clearSearch: 'Törlés',
       resultsCount: (n) => `${n} beállítás`,
       all: 'Mind',
-      myGear: 'Saját cucc',
-      myKitShort: 'Saját',
+      myGear: 'Saját felszerelés',
+      myKitShort: 'Saját szett',
       roomNoteAdapt: 'Szobához igazítandó',
       roomNoteConflict: 'Extra felszerelés kell',
       reasonCeilingSteep: 'Meredek plafon-visszaverés ebben a szobában',
@@ -756,6 +796,21 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       cancel: 'Mégse',
       savePreset: 'Mentés',
       moreWarnings: (n) => `+${n} másik`,
+      tabControls: 'Fények',
+      tabPresets: 'Beállítások',
+      subjectFilterLabel: 'Alany',
+      subjectFilterAll: 'Minden arcvonás',
+      tierRecommended: 'Ajánlott',
+      tierAdaptable: 'Igazítással',
+      tierAvoid: 'Kerülendő',
+      poseTitle: 'Fejpóz',
+      poseFront: 'Szemből',
+      poseThreeQuarterL: '3/4 bal',
+      poseThreeQuarterR: '3/4 jobb',
+      poseChinDown: 'Áll le',
+      poseProfile: 'Profil',
+      poseYaw: 'Elfordítás',
+      posePitch: 'Bólintás',
     },
     subjects: {
       title: 'Arcok',
@@ -769,6 +824,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       avoid: 'Kerüld',
       ruleOfThumb: 'Alapszabály',
       openInStudio: 'Próba 3D Stúdióban',
+      rankAllInStudio: 'Összes beállítás rangsorolása a Stúdióban',
       glareBadge: 'Csillanás',
       close: 'Bezárás',
     },
@@ -779,8 +835,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       langTitle: 'Nyelv',
       langDesc: 'Teljes felület, elemzések és szótár váltása magyar és angol között.',
       gearTitle: 'Felszerelés és állványozás',
-      primaryStrobe: 'Fő vaku',
-      secondaryStrobe: 'Második vaku',
+      primaryStrobe: 'Fő fényforrás',
+      secondaryStrobe: 'Második fényforrás',
       none: 'Nincs',
       stands: 'Állványok',
       standOption: (n) => `${n}`,
@@ -817,6 +873,13 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       exportJson: 'Export',
       noPresets: 'Még nincs mentett beállítás.',
       openStudio: 'Stúdió',
+      strobeGroups: {
+        speedlight: 'Rendszervakuk',
+        portable: 'Hordozható akkus vakuk',
+        monolight: 'Stúdió vakuk (hálózati)',
+        led: 'Folyamatos COB LED lámpák',
+        custom: 'Egyedi alapérték',
+      },
     },
     toasts: {
       kitReset: 'Profil visszaállítva az alap Godox szettre',

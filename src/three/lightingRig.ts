@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { MODIFIERS } from '../data/gear';
-import type { ModifierId, SceneConfig } from '../types/lighting';
+import type { SceneConfig } from '../types/lighting';
 import type { LightTelemetry, SceneEvaluation } from '../types/physics';
+import { createStrobeRigProp, type StrobeRigProp } from './studioProps';
 
 let rectAreaInitialized = false;
 function ensureRectAreaInit() {
@@ -14,47 +15,15 @@ function ensureRectAreaInit() {
 
 interface LightRigChannel {
   spot: THREE.SpotLight;
+  bounceWallSpot: THREE.SpotLight;
   rect: THREE.RectAreaLight;
-  housing: THREE.Group;
-  compactBody: THREE.Mesh;
-  compactEmitter: THREE.Mesh;
-  compactEmitterMat: THREE.MeshBasicMaterial;
-  domeCap: THREE.Mesh;
-  bounceCard: THREE.Mesh;
-  snootTube: THREE.Mesh;
-  gridBezel: THREE.Mesh;
-  diffuserGroup: THREE.Group;
-  diffuserScrim: THREE.Mesh;
-  diffuserMat: THREE.MeshBasicMaterial;
-  diffuserHoop: THREE.Mesh;
-  softboxGroup: THREE.Group;
-  softboxCone: THREE.Mesh;
-  softboxBaffle: THREE.Mesh;
-  softboxBaffleMat: THREE.MeshBasicMaterial;
-  patchMesh: THREE.Mesh;
-  patchMat: THREE.MeshBasicMaterial;
-  standGroup: THREE.Group;
-  shelfProp: THREE.Mesh;
-  floorBase: THREE.Mesh;
+  prop: StrobeRigProp;
 }
 
 export interface LightingRigHandle {
   group: THREE.Group;
   update: (sceneCfg: SceneConfig, evalRes: SceneEvaluation, showOverlays: boolean) => void;
   dispose: () => void;
-}
-
-function classifyModifier(mod: ModifierId): 'compact' | 'diffuser' | 'softbox' {
-  if (mod === 'round-diffuser-60' || mod === 'round-diffuser-80') return 'diffuser';
-  if (
-    mod === 'octabox-90' ||
-    mod === 'softbox-grid-80' ||
-    mod === 'umbrella-shoot-105' ||
-    mod === 'umbrella-bounce-105'
-  ) {
-    return 'softbox';
-  }
-  return 'compact';
 }
 
 export function createLightingRig(isMobile: boolean): LightingRigHandle {
@@ -64,55 +33,6 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   group.name = 'LightingRig';
 
   const shadowSize = isMobile ? 1024 : 2048;
-
-  const darkMetalMat = new THREE.MeshStandardMaterial({
-    color: 0x34363e,
-    roughness: 0.45,
-    metalness: 0.68,
-  });
-  const silverHoopMat = new THREE.MeshStandardMaterial({
-    color: 0x9ea2aa,
-    roughness: 0.36,
-    metalness: 0.72,
-  });
-  const softboxFabricMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1a1f,
-    roughness: 0.9,
-    metalness: 0.05,
-    side: THREE.DoubleSide,
-  });
-  const domeMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f4f6,
-    roughness: 0.25,
-    transparent: true,
-    opacity: 0.78,
-  });
-  const cardMat = new THREE.MeshStandardMaterial({
-    color: 0xededf0,
-    roughness: 0.7,
-    side: THREE.DoubleSide,
-  });
-  const propMat = new THREE.MeshStandardMaterial({
-    color: 0x202024,
-    roughness: 0.78,
-    metalness: 0.12,
-  });
-
-  const sharedBox = new THREE.BoxGeometry(1, 1, 1);
-  const sharedCyl = new THREE.CylinderGeometry(1, 1, 1, 20);
-  const sharedDisc = new THREE.CircleGeometry(0.5, 40);
-  const sharedRim = new THREE.TorusGeometry(0.5, 0.015, 10, 48);
-  const sharedDome = new THREE.SphereGeometry(0.052, 20, 16, 0, Math.PI * 2, 0, Math.PI / 2);
-  sharedDome.rotateX(Math.PI / 2);
-  const sharedCard = new THREE.PlaneGeometry(0.095, 0.12);
-  const sharedSnoot = new THREE.CylinderGeometry(0.032, 0.044, 0.11, 20, 1, true);
-  sharedSnoot.rotateX(Math.PI / 2);
-  const sharedBezel = new THREE.CylinderGeometry(0.046, 0.046, 0.032, 20, 1, true);
-  sharedBezel.rotateX(Math.PI / 2);
-  const sharedHeadCyl = new THREE.CylinderGeometry(0.042, 0.042, 0.095, 24);
-  sharedHeadCyl.rotateX(Math.PI / 2);
-  const sharedSoftboxCone = new THREE.CylinderGeometry(0.06, 0.5, 0.36, 16, 1, true);
-  sharedSoftboxCone.rotateX(Math.PI / 2);
 
   function buildChannel(idx: number): LightRigChannel {
     const spot = new THREE.SpotLight(0xffffff, 0, 12, Math.PI / 3, 0.55, 2);
@@ -126,152 +46,24 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     spot.shadow.radius = 4;
     group.add(spot, spot.target);
 
+    // Physical feathered wall/ceiling glow for bounce setups (replaces old flat white CircleGeometry!)
+    const bounceWallSpot = new THREE.SpotLight(0xffffff, 0, 7.5, Math.PI / 3.8, 0.96, 2);
+    bounceWallSpot.name = `BounceWallSpot_${idx}`;
+    bounceWallSpot.castShadow = false;
+    group.add(bounceWallSpot, bounceWallSpot.target);
+
     const rect = new THREE.RectAreaLight(0xffffff, 0, 0.6, 0.6);
     group.add(rect);
 
-    const housing = new THREE.Group();
+    const prop = createStrobeRigProp(`StrobeProp_${idx}`);
+    group.add(prop.root);
 
-    // 1. Sleek compact round strobe head (V1 Mid / iT32 / AK-R1)
-    const compactBody = new THREE.Mesh(sharedHeadCyl, darkMetalMat);
-    compactBody.position.set(0, 0, -0.048);
-    housing.add(compactBody);
-
-    const compactEmitterMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const compactEmitter = new THREE.Mesh(sharedDisc, compactEmitterMat);
-    compactEmitter.scale.set(0.082, 0.082, 1);
-    compactEmitter.position.set(0, 0, 0.002);
-    housing.add(compactEmitter);
-
-    const domeCap = new THREE.Mesh(sharedDome, domeMat);
-    domeCap.position.set(0, 0, 0.002);
-    domeCap.visible = false;
-    housing.add(domeCap);
-
-    const bounceCard = new THREE.Mesh(sharedCard, cardMat);
-    bounceCard.position.set(0, 0.088, -0.015);
-    bounceCard.rotation.x = -0.25;
-    bounceCard.visible = false;
-    housing.add(bounceCard);
-
-    const snootTube = new THREE.Mesh(sharedSnoot, darkMetalMat);
-    snootTube.position.set(0, 0, 0.055);
-    snootTube.visible = false;
-    housing.add(snootTube);
-
-    const gridBezel = new THREE.Mesh(sharedBezel, darkMetalMat);
-    gridBezel.position.set(0, 0, 0.016);
-    gridBezel.visible = false;
-    housing.add(gridBezel);
-
-    // 2. Shoot-through round diffuser (semi-translucent frosted scrim + thin silver hoop, flash behind!)
-    const diffuserGroup = new THREE.Group();
-    const diffuserMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.30,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const diffuserScrim = new THREE.Mesh(sharedDisc, diffuserMat);
-    diffuserScrim.position.set(0, 0, 0.004);
-    diffuserScrim.renderOrder = 2;
-    const diffuserHoop = new THREE.Mesh(sharedRim, silverHoopMat);
-    diffuserHoop.position.set(0, 0, 0.004);
-    diffuserGroup.add(diffuserScrim, diffuserHoop);
-    diffuserGroup.visible = false;
-    housing.add(diffuserGroup);
-
-    // 3. True enclosed Softbox / Octabox / Umbrella (dark fabric cone + luminous front baffle)
-    const softboxGroup = new THREE.Group();
-    const softboxCone = new THREE.Mesh(sharedSoftboxCone, softboxFabricMat);
-    softboxCone.position.set(0, 0, -0.18);
-    const softboxBaffleMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.52,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const softboxBaffle = new THREE.Mesh(sharedDisc, softboxBaffleMat);
-    softboxBaffle.position.set(0, 0, 0.004);
-    softboxGroup.add(softboxCone, softboxBaffle);
-    softboxGroup.visible = false;
-    housing.add(softboxGroup);
-
-    group.add(housing);
-
-    // Virtual bounce patch glowing disc placed on wall/ceiling
-    const patchMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.34,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const patchMesh = new THREE.Mesh(sharedDisc, patchMat);
-    patchMesh.visible = false;
-    group.add(patchMesh);
-
-    // Light stand assembly (pole scaled dynamically to light height)
-    const standGroup = new THREE.Group();
-    const pole = new THREE.Mesh(sharedCyl, darkMetalMat);
-    pole.name = 'pole';
-    standGroup.add(pole);
-    for (let k = 0; k < 3; k++) {
-      const leg = new THREE.Mesh(sharedCyl, darkMetalMat);
-      const a = (k * Math.PI * 2) / 3;
-      leg.scale.set(0.011, 0.48, 0.011);
-      leg.position.set(Math.cos(a) * 0.17, 0.14, Math.sin(a) * 0.17);
-      leg.rotation.z = -Math.cos(a) * 0.92;
-      leg.rotation.x = Math.sin(a) * 0.92;
-      standGroup.add(leg);
-    }
-    standGroup.visible = false;
-    group.add(standGroup);
-
-    // Shelf / table prop box (visually explains 1-stand workaround!)
-    const shelfProp = new THREE.Mesh(sharedBox, propMat);
-    shelfProp.castShadow = true;
-    shelfProp.receiveShadow = true;
-    shelfProp.visible = false;
-    group.add(shelfProp);
-
-    // Floor base puck for floor-mounted lights
-    const floorBase = new THREE.Mesh(sharedCyl, darkMetalMat);
-    floorBase.scale.set(0.09, 0.04, 0.09);
-    floorBase.visible = false;
-    group.add(floorBase);
-
-    return {
-      spot,
-      rect,
-      housing,
-      compactBody,
-      compactEmitter,
-      compactEmitterMat,
-      domeCap,
-      bounceCard,
-      snootTube,
-      gridBezel,
-      diffuserGroup,
-      diffuserScrim,
-      diffuserMat,
-      diffuserHoop,
-      softboxGroup,
-      softboxCone,
-      softboxBaffle,
-      softboxBaffleMat,
-      patchMesh,
-      patchMat,
-      standGroup,
-      shelfProp,
-      floorBase,
-    };
+    return { spot, bounceWallSpot, rect, prop };
   }
 
   const channels = [buildChannel(0), buildChannel(1)];
 
-  // Window rig (RectAreaLight + soft shadow SpotLight + glowing frame mesh)
+  // Window rig (RectAreaLight + soft shadow SpotLight + architectural mullioned recessed frame)
   const winSpot = new THREE.SpotLight(0xf4f7ff, 0, 14, Math.PI / 2.2, 0.65, 2);
   winSpot.castShadow = true;
   winSpot.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
@@ -283,20 +75,34 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   const winRect = new THREE.RectAreaLight(0xf4f7ff, 0, 1.5, 1.6);
   group.add(winRect);
 
+  const winGroup = new THREE.Group();
+  winGroup.name = 'WindowAssembly';
+
   const winPaneMat = new THREE.MeshBasicMaterial({
     color: 0xeef4ff,
     side: THREE.DoubleSide,
   });
-  const winPane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), winPaneMat);
-  const winFrame = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)),
-    new THREE.LineBasicMaterial({ color: 0x6e7888 }),
-  );
-  winPane.add(winFrame);
-  winPane.visible = false;
-  group.add(winPane);
+  const winFrameMat = new THREE.MeshStandardMaterial({
+    color: 0x202227,
+    roughness: 0.45,
+    metalness: 0.62,
+  });
+  const winGeomUnitPlane = new THREE.PlaneGeometry(1, 1);
+  const winGeomUnitBox = new THREE.BoxGeometry(1, 1, 1);
 
-  // Subtle radiosity room-bounce fill lights (unshadowed, tinted by room walls/ceiling/floor!)
+  const winPane = new THREE.Mesh(winGeomUnitPlane, winPaneMat);
+  const frameTop = new THREE.Mesh(winGeomUnitBox, winFrameMat);
+  const frameBot = new THREE.Mesh(winGeomUnitBox, winFrameMat);
+  const frameLeft = new THREE.Mesh(winGeomUnitBox, winFrameMat);
+  const frameRight = new THREE.Mesh(winGeomUnitBox, winFrameMat);
+  const mullionV = new THREE.Mesh(winGeomUnitBox, winFrameMat);
+  const mullionH = new THREE.Mesh(winGeomUnitBox, winFrameMat);
+
+  winGroup.add(winPane, frameTop, frameBot, frameLeft, frameRight, mullionV, mullionH);
+  winGroup.visible = false;
+  group.add(winGroup);
+
+  // Subtle radiosity room-bounce fill lights (unshadowed, tinted by room walls/ceiling/floor)
   const hemi = new THREE.HemisphereLight(0xeeeeee, 0x333333, 0.14);
   const fillLeft = new THREE.PointLight(0xffffff, 0, 10, 2);
   const fillRight = new THREE.PointLight(0xffffff, 0, 10, 2);
@@ -314,18 +120,14 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   ) {
     if (!lt || !lt.enabled) {
       ch.spot.intensity = 0;
+      ch.bounceWallSpot.intensity = 0;
       ch.rect.intensity = 0;
-      ch.housing.visible = false;
-      ch.patchMesh.visible = false;
-      ch.standGroup.visible = false;
-      ch.shelfProp.visible = false;
-      ch.floorBase.visible = false;
+      ch.prop.root.visible = false;
       return;
     }
 
     const srcCfg = sceneCfg.lights.find((x) => x.id === lt.lightId);
     const modSpec = MODIFIERS[lt.modifier];
-    const kind = classifyModifier(lt.modifier);
     const color = new THREE.Color(lt.colorHex);
     const evMult = Math.pow(2, lt.powerOffsetEv);
     const dist = Math.max(0.35, lt.effectiveDistanceM);
@@ -362,6 +164,23 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       ch.spot.shadow.camera.updateProjectionMatrix();
     }
 
+    // Soft feathered pool on actual textured plaster wall/ceiling when bouncing
+    if (lt.bounce) {
+      const hitPos = new THREE.Vector3(lt.bounce.hitPoint.x, lt.bounce.hitPoint.y, lt.bounce.hitPoint.z);
+      const dSrcToHit = Math.max(0.35, srcPos.distanceTo(hitPos));
+      ch.bounceWallSpot.position.copy(srcPos);
+      ch.bounceWallSpot.target.position.copy(hitPos);
+      ch.bounceWallSpot.color.copy(color);
+      ch.bounceWallSpot.angle = Math.min(
+        Math.PI / 2.4,
+        Math.max(0.38, Math.atan2(lt.bounce.virtualPatchDiameterM * 0.72, dSrcToHit)),
+      );
+      ch.bounceWallSpot.penumbra = 0.96;
+      ch.bounceWallSpot.intensity = Math.min(18, 2.4 * dSrcToHit * dSrcToHit * 0.48 * evMult);
+    } else {
+      ch.bounceWallSpot.intensity = 0;
+    }
+
     const rectSize = Math.max(0.08, Math.min(2.4, lt.effectiveDiameterM));
     ch.rect.position.copy(effPos);
     ch.rect.width = rectSize;
@@ -374,95 +193,19 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       (lt.role === 'background' ? 0.5 : 1.0);
     ch.rect.lookAt(spotTargetPos);
 
-    // Distinct 3D modifier silhouettes
-    ch.housing.visible = showOverlays;
-    ch.housing.position.copy(srcPos);
-    if (lt.bounce) {
-      ch.housing.lookAt(lt.bounce.hitPoint.x, lt.bounce.hitPoint.y, lt.bounce.hitPoint.z);
-    } else {
-      ch.housing.lookAt(spotTargetPos);
-    }
-
-    const visualDiam = Math.max(0.1, Math.min(1.05, modSpec.diameterM));
-    ch.compactEmitterMat.color.copy(color);
-
-    if (kind === 'diffuser' && !lt.bounce) {
-      ch.compactBody.visible = true;
-      ch.compactBody.position.set(0, 0, -0.24);
-      ch.compactEmitter.visible = true;
-      ch.compactEmitter.position.set(0, 0, -0.19);
-      ch.domeCap.visible = false;
-      ch.bounceCard.visible = false;
-      ch.snootTube.visible = false;
-      ch.gridBezel.visible = false;
-
-      ch.diffuserGroup.visible = true;
-      ch.diffuserScrim.scale.set(visualDiam, visualDiam, 1);
-      ch.diffuserHoop.scale.set(visualDiam, visualDiam, 1);
-      ch.diffuserMat.color.copy(color);
-
-      ch.softboxGroup.visible = false;
-    } else if (kind === 'softbox' && !lt.bounce) {
-      ch.compactBody.visible = false;
-      ch.compactEmitter.visible = false;
-      ch.domeCap.visible = false;
-      ch.bounceCard.visible = false;
-      ch.snootTube.visible = false;
-      ch.gridBezel.visible = false;
-      ch.diffuserGroup.visible = false;
-
-      ch.softboxGroup.visible = true;
-      ch.softboxCone.scale.set(visualDiam, visualDiam, 1);
-      ch.softboxBaffle.scale.set(visualDiam, visualDiam, 1);
-      ch.softboxBaffleMat.color.copy(color);
-    } else {
-      // Compact strobe / AK-R1 magnetic modifier
-      ch.compactBody.visible = true;
-      ch.compactBody.position.set(0, 0, -0.048);
-      ch.compactEmitter.visible = true;
-      ch.compactEmitter.position.set(0, 0, 0.002);
-      ch.domeCap.visible = lt.modifier === 'ak-r11-dome';
-      ch.bounceCard.visible = lt.modifier === 'ak-r12-bounce-card';
-      ch.snootTube.visible = lt.modifier === 'ak-r1-snoot';
-      ch.gridBezel.visible = lt.modifier === 'ak-r15-grid-30' || lt.modifier === 'ak-r14-barn-doors';
-      ch.diffuserGroup.visible = false;
-      ch.softboxGroup.visible = false;
-    }
-
-    // Virtual bounce patch on wall/ceiling
-    if (lt.bounce && showOverlays) {
-      ch.patchMesh.visible = true;
-      ch.patchMesh.position.set(lt.bounce.hitPoint.x, lt.bounce.hitPoint.y, lt.bounce.hitPoint.z);
-      const look = new THREE.Vector3(
-        lt.bounce.hitPoint.x + lt.bounce.surfaceNormal.x,
-        lt.bounce.hitPoint.y + lt.bounce.surfaceNormal.y,
-        lt.bounce.hitPoint.z + lt.bounce.surfaceNormal.z,
-      );
-      ch.patchMesh.lookAt(look);
-      const pd = Math.max(0.35, Math.min(2.6, lt.bounce.virtualPatchDiameterM));
-      ch.patchMesh.scale.set(pd, pd, 1);
-      ch.patchMat.color.copy(color);
-    } else {
-      ch.patchMesh.visible = false;
-    }
-
-    const mount = srcCfg?.mount ?? 'stand';
-    ch.standGroup.visible = showOverlays && mount === 'stand';
-    ch.shelfProp.visible = showOverlays && mount === 'shelf-table';
-    ch.floorBase.visible = showOverlays && mount === 'floor';
-
-    if (mount === 'stand') {
-      ch.standGroup.position.set(srcPos.x, 0, srcPos.z);
-      const pole = ch.standGroup.getObjectByName('pole') as THREE.Mesh;
-      const poleH = Math.max(0.3, srcPos.y - 0.06);
-      pole.scale.set(0.009, poleH, 0.009);
-      pole.position.set(0, poleH / 2, 0);
-    } else if (mount === 'shelf-table') {
-      const boxH = Math.max(0.25, srcPos.y - 0.08);
-      ch.shelfProp.scale.set(0.26, boxH, 0.22);
-      ch.shelfProp.position.set(srcPos.x, boxH / 2, srcPos.z);
-    } else if (mount === 'floor') {
-      ch.floorBase.position.set(srcPos.x, 0.02, srcPos.z);
+    // Detailed Godox V1 strobe prop + stand + modifier (hidden during Camera POV & PiP)
+    ch.prop.root.visible = showOverlays;
+    if (showOverlays) {
+      ch.prop.headPivot.position.copy(srcPos);
+      if (lt.bounce) {
+        ch.prop.headPivot.lookAt(lt.bounce.hitPoint.x, lt.bounce.hitPoint.y, lt.bounce.hitPoint.z);
+      } else {
+        ch.prop.headPivot.lookAt(spotTargetPos);
+      }
+      const visualMod = lt.bounce ? 'bare' : lt.modifier;
+      ch.prop.setModifier(visualMod, modSpec.diameterM, lt.colorHex, true);
+      const mount = srcCfg?.mount ?? 'stand';
+      ch.prop.setMount(mount, srcPos, true);
     }
   }
 
@@ -493,23 +236,52 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
       winRect.intensity = 2.0 * evMult * evalRes.window.relativeIntensity;
       winRect.lookAt(headPos);
 
-      winPane.visible = true;
-      winPane.position.set(wp.x, wp.y, wp.z);
-      winPane.scale.set(w.widthM, w.heightM, 1);
-      winPaneMat.color.copy(wc);
+      // Architectural recessed window assembly with mullions
+      winGroup.visible = true;
+      const offsetIn = 0.012;
+      let ox = wp.x;
+      const oy = wp.y;
+      let oz = wp.z;
       if (w.wall === 'left') {
-        winPane.rotation.set(0, Math.PI / 2, 0);
+        ox += offsetIn;
+        winGroup.rotation.set(0, Math.PI / 2, 0);
       } else if (w.wall === 'right') {
-        winPane.rotation.set(0, -Math.PI / 2, 0);
+        ox -= offsetIn;
+        winGroup.rotation.set(0, -Math.PI / 2, 0);
       } else if (w.wall === 'front') {
-        winPane.rotation.set(0, Math.PI, 0);
+        oz -= offsetIn;
+        winGroup.rotation.set(0, Math.PI, 0);
       } else {
-        winPane.rotation.set(0, 0, 0);
+        oz += offsetIn;
+        winGroup.rotation.set(0, 0, 0);
       }
+      winGroup.position.set(ox, oy, oz);
+
+      const ww = w.widthM;
+      const wh = w.heightM;
+      const frameT = 0.048;
+      const frameD = 0.042;
+      winPane.scale.set(ww, wh, 1);
+      winPane.position.set(0, 0, -0.006);
+      winPaneMat.color.copy(wc);
+
+      frameTop.scale.set(ww + frameT * 2, frameT, frameD);
+      frameTop.position.set(0, wh / 2 + frameT / 2, 0.008);
+      frameBot.scale.set(ww + frameT * 2, frameT * 1.15, frameD * 1.4);
+      frameBot.position.set(0, -wh / 2 - frameT / 2, 0.014);
+      frameLeft.scale.set(frameT, wh, frameD);
+      frameLeft.position.set(-ww / 2 - frameT / 2, 0, 0.008);
+      frameRight.scale.set(frameT, wh, frameD);
+      frameRight.position.set(ww / 2 + frameT / 2, 0, 0.008);
+
+      mullionV.scale.set(0.022, wh, 0.022);
+      mullionV.position.set(0, 0, 0.004);
+      mullionH.scale.set(ww, 0.022, 0.022);
+      mullionH.position.set(0, 0.05 * wh, 0.004);
     } else {
       winSpot.intensity = 0;
       winRect.intensity = 0;
-      winPane.visible = false;
+      winGroup.visible = false;
     }
 
     const sf = evalRes.radiosity.surfaceFills;
@@ -518,25 +290,25 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
     const backZ = -room.subjectToBackWallM;
     const frontZ = room.lengthM - room.subjectToBackWallM;
 
-    fillLeft.position.set(-halfW + 0.35, headPos.y, 0.2);
+    fillLeft.position.set(Math.min(-0.65, -halfW + 0.85), headPos.y, 0.25);
     fillLeft.color.set(sf.leftWall.color);
-    fillLeft.intensity = sf.leftWall.intensity * 1.45;
+    fillLeft.intensity = sf.leftWall.intensity * 0.95;
 
-    fillRight.position.set(halfW - 0.35, headPos.y, 0.2);
+    fillRight.position.set(Math.max(0.65, halfW - 0.85), headPos.y, 0.25);
     fillRight.color.set(sf.rightWall.color);
-    fillRight.intensity = sf.rightWall.intensity * 1.45;
+    fillRight.intensity = sf.rightWall.intensity * 0.95;
 
-    fillCeil.position.set(0, room.heightM - 0.25, 0.2);
+    fillCeil.position.set(0, Math.max(headPos.y + 0.65, room.heightM - 0.55), 0.25);
     fillCeil.color.set(sf.ceiling.color);
-    fillCeil.intensity = sf.ceiling.intensity * 1.35;
+    fillCeil.intensity = sf.ceiling.intensity * 0.95;
 
-    fillBack.position.set(0, headPos.y, backZ + 0.3);
+    fillBack.position.set(0, headPos.y, Math.min(-0.45, backZ + 1.05));
     fillBack.color.set(sf.backWall.color);
-    fillBack.intensity = sf.backWall.intensity * 1.25;
+    fillBack.intensity = sf.backWall.intensity * 0.65;
 
-    fillFront.position.set(0, headPos.y + 0.2, frontZ - 0.4);
+    fillFront.position.set(0, headPos.y + 0.2, Math.max(0.95, frontZ - 0.85));
     fillFront.color.set(sf.frontWall.color);
-    fillFront.intensity = sf.frontWall.intensity * 1.25;
+    fillFront.intensity = sf.frontWall.intensity * 0.95;
 
     hemi.color.set(sf.ceiling.color);
     hemi.groundColor.set(sf.floor.color);
@@ -544,32 +316,11 @@ export function createLightingRig(isMobile: boolean): LightingRigHandle {
   };
 
   const dispose = () => {
-    darkMetalMat.dispose();
-    silverHoopMat.dispose();
-    softboxFabricMat.dispose();
-    domeMat.dispose();
-    cardMat.dispose();
-    propMat.dispose();
-    sharedBox.dispose();
-    sharedCyl.dispose();
-    sharedDisc.dispose();
-    sharedRim.dispose();
-    sharedDome.dispose();
-    sharedCard.dispose();
-    sharedSnoot.dispose();
-    sharedBezel.dispose();
-    sharedHeadCyl.dispose();
-    sharedSoftboxCone.dispose();
-    winPane.geometry.dispose();
+    channels.forEach((ch) => ch.prop.dispose());
+    winGeomUnitPlane.dispose();
+    winGeomUnitBox.dispose();
     winPaneMat.dispose();
-    winFrame.geometry.dispose();
-    (winFrame.material as THREE.Material).dispose();
-    channels.forEach((ch) => {
-      ch.compactEmitterMat.dispose();
-      ch.diffuserMat.dispose();
-      ch.softboxBaffleMat.dispose();
-      ch.patchMat.dispose();
-    });
+    winFrameMat.dispose();
   };
 
   return { group, update, dispose };

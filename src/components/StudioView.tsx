@@ -4,7 +4,7 @@ import { useAppState } from '../context/AppStateContext';
 import { GEL_LIST, MODIFIER_LIST, STROBE_UNIT_LIST, STROBE_UNITS } from '../data/gear';
 import { getRoomDisplayName, getSetupText } from '../data/localize';
 import { hexToAlbedo } from '../data/rooms';
-import { LIGHTING_SETUPS, SETUP_BY_ID } from '../data/setups';
+import { SETUP_BY_ID } from '../data/setups';
 import { evaluateScene } from '../lib/physics';
 import { StudioScene } from '../three/StudioScene';
 import type {
@@ -12,10 +12,13 @@ import type {
   LightSourceConfig,
   ReflectorPlacement,
   ReflectorType,
+  StrobeUnitCategory,
   WallClutter,
   WindowSkyMode,
   WindowWall,
 } from '../types/lighting';
+import { LocaleSwitch } from './LocaleSwitch';
+import { getOrderedStudioSetups, PresetListPanel } from './PresetListPanel';
 import { PresetPickerSheet } from './PresetPickerSheet';
 import { TelemetryHud } from './TelemetryHud';
 
@@ -23,7 +26,9 @@ interface StudioViewProps {
   onBackToAtlas: () => void;
 }
 
-type AccordionKey = 'a' | 'b' | 'window' | 'reflector' | 'room' | 'camera';
+type AccordionKey = 'a' | 'b' | 'window' | 'reflector' | 'pose' | 'room' | 'camera';
+
+const STROBE_CATS: StrobeUnitCategory[] = ['speedlight', 'portable', 'monolight', 'led', 'custom'];
 
 function SliderField({
   label,
@@ -121,9 +126,11 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     state,
     locale,
     t,
-    setLocale,
     studioScene,
     activeSetupId,
+    studioSubjectFilter,
+    openStudioPresetsTab,
+    setOpenStudioPresetsTab,
     setStudioScene,
     openSetupInStudio,
     saveCustomPreset,
@@ -137,15 +144,29 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
   const [showPip, setShowPip] = useState(true);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [railTab, setRailTab] = useState<'controls' | 'presets'>(() =>
+    openStudioPresetsTab ? 'presets' : 'controls',
+  );
+  const [myGearOnly, setMyGearOnly] = useState(true);
+  const [scrollTrigger, setScrollTrigger] = useState(0);
   const [saveOpen, setSaveOpen] = useState(false);
   const [presetName, setPresetName] = useState('');
   const [presetNote, setPresetNote] = useState('');
+
+  useEffect(() => {
+    if (openStudioPresetsTab) {
+      setRailTab('presets');
+      setScrollTrigger((n) => n + 1);
+      setOpenStudioPresetsTab(false);
+    }
+  }, [openStudioPresetsTab, setOpenStudioPresetsTab]);
 
   const [openSections, setOpenSections] = useState<Record<AccordionKey, boolean>>(() => ({
     a: studioScene.lights[0]?.enabled ?? true,
     b: studioScene.lights[1]?.enabled ?? false,
     window: studioScene.window.enabled,
     reflector: false,
+    pose: false,
     room: false,
     camera: false,
   }));
@@ -153,14 +174,15 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
 
   // Sync accordion expansion when switching presets
   useEffect(() => {
-    setOpenSections({
+    setOpenSections((prev) => ({
       a: studioScene.lights[0]?.enabled ?? false,
       b: studioScene.lights[1]?.enabled ?? false,
       window: studioScene.window.enabled,
       reflector: studioScene.reflector.enabled && state.kit.hasReflectorBoard,
+      pose: prev.pose,
       room: false,
       camera: false,
-    });
+    }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSetupId]);
 
@@ -168,15 +190,10 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const visibleSetups = useMemo(() => {
-    const ownedStrobes = (state.kit.primaryStrobe ? 1 : 0) + (state.kit.secondaryStrobe ? 1 : 0);
-    return LIGHTING_SETUPS.filter((s) => {
-      if (s.requiresReflector && !state.kit.hasReflectorBoard) return false;
-      if (s.requiresDiffuserMount && !state.kit.hasDiffuserMount) return false;
-      if (s.scene.lights.filter((l) => l.enabled).length > ownedStrobes) return false;
-      return true;
-    });
-  }, [state.kit]);
+  const visibleSetups = useMemo(
+    () => getOrderedStudioSetups(state.kit, myGearOnly, studioSubjectFilter).ordered,
+    [state.kit, myGearOnly, studioSubjectFilter],
+  );
 
   const activeIndex = activeSetupId ? visibleSetups.findIndex((s) => s.id === activeSetupId) : -1;
   const stepSetup = (delta: -1 | 1) => {
@@ -251,7 +268,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     return (
       <section key={light.id}>
         <AccordionHeader
-          title={t.studio.lightTitle(light.id, STROBE_UNITS[light.unitId].shortName)}
+          title={t.studio.lightTitle(light.id, (STROBE_UNITS[light.unitId] ?? STROBE_UNITS.custom).shortName)}
           summary={summary}
           open={isOpen}
           onToggleOpen={() => toggleSection(key)}
@@ -395,10 +412,14 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                           }
                           className="h-[34px] w-full rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-2 text-[12.5px] text-[#F5F5F7]"
                         >
-                          {STROBE_UNIT_LIST.map((u) => (
-                            <option key={u.id} value={u.id}>
-                              {u.shortName}
-                            </option>
+                          {STROBE_CATS.map((cat) => (
+                            <optgroup key={cat} label={t.kit.strobeGroups[cat]}>
+                              {STROBE_UNIT_LIST.filter((u) => u.category === cat).map((u) => (
+                                <option key={u.id} value={u.id}>
+                                  {u.shortName}
+                                </option>
+                              ))}
+                            </optgroup>
                           ))}
                         </select>
                       </label>
@@ -511,11 +532,14 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
   const roomSummary = `${getRoomDisplayName(studioScene.room, locale)} · ${studioScene.room.heightM.toFixed(1)} m`;
   const camSummary = `${studioScene.camera.focalLengthMm} mm · f/${studioScene.camera.aperture.toFixed(1).replace('.0', '')} · ISO ${studioScene.camera.iso}`;
 
+  const pose = studioScene.headPose ?? { yawDeg: 0, pitchDeg: 0, rollDeg: 0 };
+  const poseSummary = `${pose.yawDeg >= 0 ? `+${pose.yawDeg}` : pose.yawDeg}° / ${pose.pitchDeg >= 0 ? `+${pose.pitchDeg}` : pose.pitchDeg}°`;
+
   return (
-    <main className="flex min-h-dvh flex-col bg-[#000000] pb-[calc(60px+env(safe-area-inset-bottom,0px))] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[1fr_360px]">
+    <main className="flex min-h-dvh flex-col bg-[#000000] pb-[calc(60px+env(safe-area-inset-bottom,0px))] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[1fr_368px]">
       {/* Main 3D Stage */}
       <div className="flex min-w-0 flex-col lg:overflow-hidden">
-        {/* Compact top bar: ← Back, < | Title idx List | > pager, text-only Save */}
+        {/* Compact top bar: ← Back, < | Title idx List | > pager, Save, EN/HU */}
         <header className="pt-safe flex shrink-0 items-center gap-2 border-b border-[#1C1C1E] bg-[#000000] px-3 py-2 md:px-4">
           <button
             type="button"
@@ -538,7 +562,17 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
 
             <button
               type="button"
-              onClick={() => setPickerOpen(true)}
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+                  setRailTab((prev) => {
+                    const next = prev === 'presets' ? 'controls' : 'presets';
+                    if (next === 'presets') setScrollTrigger((n) => n + 1);
+                    return next;
+                  });
+                } else {
+                  setPickerOpen(true);
+                }
+              }}
               aria-label={t.studio.presetAria}
               className="flex h-[36px] min-w-0 flex-1 items-center justify-between gap-2 px-3 text-left transition-colors hover:bg-[#141418]"
             >
@@ -548,7 +582,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
               <span className="flex shrink-0 items-center gap-2">
                 {activeIndex >= 0 ? (
                   <span className="font-mono-tech hidden text-[11.5px] text-[#8E8E93] sm:inline">
-                    {activeIndex + 1}/{visibleSetups.length}
+                    {String(activeIndex + 1).padStart(2, '0')}/{visibleSetups.length}
                   </span>
                 ) : null}
                 <List className="h-3.5 w-3.5 text-[#8E8E93]" strokeWidth={1.6} />
@@ -565,17 +599,20 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setPresetName(`${presetLabel} (${t.studio.modSuffix})`);
-              setPresetNote('');
-              setSaveOpen(true);
-            }}
-            className="ml-auto inline-flex h-[36px] shrink-0 items-center rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3.5 text-[13px] font-medium text-[#F5F5F7] hover:border-[#8E8E93]"
-          >
-            {t.studio.save}
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setPresetName(`${presetLabel} (${t.studio.modSuffix})`);
+                setPresetNote('');
+                setSaveOpen(true);
+              }}
+              className="inline-flex h-[36px] shrink-0 items-center rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13px] font-medium text-[#F5F5F7] hover:border-[#8E8E93]"
+            >
+              {t.studio.save}
+            </button>
+            <LocaleSwitch />
+          </div>
         </header>
 
         {/* Clean 3D Canvas */}
@@ -629,7 +666,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             ) : null}
           </div>
 
-          {/* Top-right single "..." View popover */}
+          {/* Top-right single "..." View popover (Guides & Reset Orbit only) */}
           <div className="absolute right-3 top-3">
             <button
               type="button"
@@ -650,20 +687,6 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
               >
                 <button
                   type="button"
-                  onClick={() => setStudioScene((prev) => ({ ...prev, glasses: !prev.glasses }))}
-                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[#F5F5F7] hover:bg-[#141418]"
-                >
-                  <span>{t.studio.glasses}</span>
-                  <span
-                    className={`font-mono-tech text-[11px] ${
-                      studioScene.glasses ? 'text-[#5CC994]' : 'text-[#8E8E93]'
-                    }`}
-                  >
-                    {studioScene.glasses ? t.studio.on : t.studio.off}
-                  </span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => setShowOverlays((v) => !v)}
                   className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[#F5F5F7] hover:bg-[#141418]"
                 >
@@ -674,16 +697,6 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                     }`}
                   >
                     {showOverlays ? t.studio.on : t.studio.off}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLocale(locale === 'en' ? 'hu' : 'en')}
-                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[#F5F5F7] hover:bg-[#141418]"
-                >
-                  <span>{t.studio.language}</span>
-                  <span className="font-mono-tech text-[11px] text-[#8E8E93]">
-                    {locale === 'en' ? 'EN / HU' : 'HU / EN'}
                   </span>
                 </button>
                 <button
@@ -708,12 +721,75 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
           ) : null}
         </div>
 
-        <TelemetryHud evaluation={evaluation} glassesOn={studioScene.glasses} />
+        <TelemetryHud evaluation={evaluation} />
       </div>
 
-      {/* Unified single-column Emulsion hairline accordion inspector (ZERO tabs!) */}
-      <aside className="thin-scroll divide-y divide-[#1C1C1E] border-t border-[#1C1C1E] bg-[#000000] lg:h-full lg:overflow-y-auto lg:border-l lg:border-t-0">
-        {studioScene.lights.map((l) => renderLightSection(l))}
+      {/* Right Sidebar: Hairline 2-tab rail on desktop (Controls | Presets); Controls accordion on mobile */}
+      <aside className="flex flex-col border-t border-[#1C1C1E] bg-[#000000] lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-l lg:border-t-0">
+        <div
+          role="tablist"
+          aria-label="Studio panel"
+          className="hidden shrink-0 grid-cols-2 border-b border-[#1C1C1E] lg:grid"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={railTab === 'controls'}
+            onClick={() => setRailTab('controls')}
+            className={`relative py-3 text-[12.5px] font-medium transition-colors ${
+              railTab === 'controls' ? 'text-[#F5F5F7]' : 'text-[#8E8E93] hover:text-[#D1D1D6]'
+            }`}
+          >
+            {t.studio.tabControls}
+            {railTab === 'controls' ? (
+              <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#F5F5F7]" aria-hidden="true" />
+            ) : null}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={railTab === 'presets'}
+            onClick={() => {
+              setRailTab('presets');
+              setScrollTrigger((n) => n + 1);
+            }}
+            className={`relative inline-flex items-center justify-center gap-1.5 py-3 text-[12.5px] font-medium transition-colors ${
+              railTab === 'presets' ? 'text-[#F5F5F7]' : 'text-[#8E8E93] hover:text-[#D1D1D6]'
+            }`}
+          >
+            <span>{t.studio.tabPresets}</span>
+            <span className="font-mono-tech text-[11px] text-[#6E6E73]">
+              {visibleSetups.length}
+            </span>
+            {studioSubjectFilter ? (
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5CC994]" aria-hidden="true" />
+            ) : null}
+            {railTab === 'presets' ? (
+              <span className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#F5F5F7]" aria-hidden="true" />
+            ) : null}
+          </button>
+        </div>
+
+        {/* Desktop Presets panel */}
+        {railTab === 'presets' ? (
+          <div className="hidden min-h-0 flex-1 flex-col lg:flex">
+            <PresetListPanel
+              activeSetupId={activeSetupId}
+              myGearOnly={myGearOnly}
+              onToggleMyGear={() => setMyGearOnly((v) => !v)}
+              onSelect={(id) => openSetupInStudio(id, false)}
+              scrollTrigger={scrollTrigger}
+            />
+          </div>
+        ) : null}
+
+        {/* Controls accordion (always visible on mobile; active when railTab === 'controls' on desktop) */}
+        <div
+          className={`thin-scroll divide-y divide-[#1C1C1E] lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${
+            railTab === 'presets' ? 'lg:hidden' : ''
+          }`}
+        >
+          {studioScene.lights.map((l) => renderLightSection(l))}
 
         {/* Window */}
         <section>
@@ -921,6 +997,78 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             ) : null}
           </section>
         ) : null}
+
+        {/* Static Head Pose (zero live animation!) */}
+        <section>
+          <AccordionHeader
+            title={t.studio.poseTitle}
+            summary={poseSummary}
+            open={openSections.pose}
+            onToggleOpen={() => toggleSection('pose')}
+          />
+          {openSections.pose ? (
+            <div className="space-y-3.5 px-4 pb-4 pt-0.5">
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: t.studio.poseFront, yaw: 0, pitch: 0 },
+                  { label: t.studio.poseThreeQuarterL, yaw: -25, pitch: -2 },
+                  { label: t.studio.poseThreeQuarterR, yaw: 25, pitch: -2 },
+                  { label: t.studio.poseChinDown, yaw: 0, pitch: 12 },
+                  { label: t.studio.poseProfile, yaw: -62, pitch: 0 },
+                ].map((preset) => {
+                  const active = pose.yawDeg === preset.yaw && pose.pitchDeg === preset.pitch;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        setStudioScene((prev) => ({
+                          ...prev,
+                          headPose: { yawDeg: preset.yaw, pitchDeg: preset.pitch, rollDeg: 0 },
+                        }))
+                      }
+                      className={`h-[30px] rounded-[7px] border px-2.5 text-[11.5px] font-medium transition-colors ${
+                        active
+                          ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
+                          : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#A1A1A6] hover:text-[#F5F5F7]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <SliderField
+                label={t.studio.poseYaw}
+                value={pose.yawDeg}
+                display={`${pose.yawDeg > 0 ? `+${pose.yawDeg}` : pose.yawDeg}°`}
+                min={-75}
+                max={75}
+                step={1}
+                onChange={(v) =>
+                  setStudioScene((prev) => ({
+                    ...prev,
+                    headPose: { ...(prev.headPose ?? { yawDeg: 0, pitchDeg: 0, rollDeg: 0 }), yawDeg: v },
+                  }))
+                }
+              />
+              <SliderField
+                label={t.studio.posePitch}
+                value={pose.pitchDeg}
+                display={`${pose.pitchDeg > 0 ? `+${pose.pitchDeg}` : pose.pitchDeg}°`}
+                min={-20}
+                max={20}
+                step={1}
+                onChange={(v) =>
+                  setStudioScene((prev) => ({
+                    ...prev,
+                    headPose: { ...(prev.headPose ?? { yawDeg: 0, pitchDeg: 0, rollDeg: 0 }), pitchDeg: v },
+                  }))
+                }
+              />
+            </div>
+          ) : null}
+        </section>
 
         {/* Room */}
         <section>
@@ -1138,11 +1286,14 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             </div>
           ) : null}
         </section>
+        </div>
       </aside>
 
       {pickerOpen ? (
         <PresetPickerSheet
           activeSetupId={activeSetupId}
+          myGearOnly={myGearOnly}
+          onToggleMyGear={() => setMyGearOnly((v) => !v)}
           onSelect={(id) => {
             openSetupInStudio(id, false);
             setPickerOpen(false);

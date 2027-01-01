@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { getReflectorPosition } from '../lib/physics/radiosity';
 import type { SceneConfig } from '../types/lighting';
 import type { SceneEvaluation } from '../types/physics';
+import { createCameraTripodProp } from './studioProps';
 
 export interface OverlaysHandle {
   group: THREE.Group;
@@ -35,20 +36,9 @@ export function createOverlays(): OverlaysHandle {
     rings.push(line);
   });
 
-  // Camera tripod + body marker
-  const cameraGroup = new THREE.Group();
-  const camMat = new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.45, metalness: 0.55 });
-  const bodyGeom = new THREE.BoxGeometry(0.13, 0.09, 0.08);
-  const lensGeom = new THREE.CylinderGeometry(0.034, 0.038, 0.085, 18);
-  lensGeom.rotateX(Math.PI / 2);
-  const legGeom = new THREE.CylinderGeometry(0.006, 0.006, 1, 8);
-  const camBody = new THREE.Mesh(bodyGeom, camMat);
-  const camLens = new THREE.Mesh(lensGeom, camMat);
-  camLens.position.z = -0.07;
-  const tripodPole = new THREE.Mesh(legGeom, camMat);
-  tripodPole.name = 'tripodPole';
-  cameraGroup.add(camBody, camLens, tripodPole);
-  group.add(cameraGroup);
+  // Detailed mirrorless camera + 24–70 mm f/4 lens + 3-leg studio tripod
+  const cameraProp = createCameraTripodProp();
+  group.add(cameraProp.root);
 
   // Reflector / Negative-Fill board
   const reflGeom = new THREE.CircleGeometry(0.5, 32);
@@ -69,8 +59,20 @@ export function createOverlays(): OverlaysHandle {
 
   // Bounce / aim ray lines (up to 2 strobes)
   const makeRayPair = () => {
-    const matA = new THREE.LineDashedMaterial({ color: 0x5cc994, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity: 0.52 });
-    const matB = new THREE.LineDashedMaterial({ color: 0xe09f5a, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity: 0.55 });
+    const matA = new THREE.LineDashedMaterial({
+      color: 0x5cc994,
+      dashSize: 0.07,
+      gapSize: 0.06,
+      transparent: true,
+      opacity: 0.52,
+    });
+    const matB = new THREE.LineDashedMaterial({
+      color: 0xe09f5a,
+      dashSize: 0.07,
+      gapSize: 0.06,
+      transparent: true,
+      opacity: 0.55,
+    });
     const line1 = new THREE.Line(new THREE.BufferGeometry(), matA);
     const line2 = new THREE.Line(new THREE.BufferGeometry(), matB);
     group.add(line1, line2);
@@ -82,12 +84,11 @@ export function createOverlays(): OverlaysHandle {
     group.visible = visible;
     if (!visible) return;
 
-    // Position camera indicator
-    cameraGroup.position.set(evalRes.cameraPos.x, evalRes.cameraPos.y, evalRes.cameraPos.z);
-    const pole = cameraGroup.getObjectByName('tripodPole') as THREE.Mesh;
-    const poleH = Math.max(0.2, evalRes.cameraPos.y - 0.05);
-    pole.scale.set(1, poleH, 1);
-    pole.position.set(0, -poleH / 2 - 0.05, 0);
+    // Position detailed camera + tripod aimed cleanly at face
+    cameraProp.setPositionAndTarget(
+      new THREE.Vector3(evalRes.cameraPos.x, evalRes.cameraPos.y, evalRes.cameraPos.z),
+      new THREE.Vector3(evalRes.headPos.x, evalRes.headPos.y - 0.03, evalRes.headPos.z),
+    );
 
     // Reflector board
     if (sceneCfg.reflector.enabled) {
@@ -106,8 +107,10 @@ export function createOverlays(): OverlaysHandle {
               ? 0xd6d9df
               : 0xf0f0f2;
       reflMat.color.setHex(col);
-      reflMat.roughness = sceneCfg.reflector.type === 'silver' ? 0.2 : sceneCfg.reflector.type === 'black-negative' ? 0.96 : 0.7;
-      reflMat.metalness = sceneCfg.reflector.type === 'silver' ? 0.75 : sceneCfg.reflector.type === 'gold' ? 0.45 : 0.0;
+      reflMat.roughness =
+        sceneCfg.reflector.type === 'silver' ? 0.2 : sceneCfg.reflector.type === 'black-negative' ? 0.96 : 0.7;
+      reflMat.metalness =
+        sceneCfg.reflector.type === 'silver' ? 0.75 : sceneCfg.reflector.type === 'gold' ? 0.45 : 0.0;
     } else {
       reflMesh.visible = false;
     }
@@ -122,9 +125,8 @@ export function createOverlays(): OverlaysHandle {
         return;
       }
       const src = new THREE.Vector3(lt.sourcePos.x, lt.sourcePos.y, lt.sourcePos.z);
-      const target = lt.role === 'background'
-        ? new THREE.Vector3(0, head.y, evalRes.backWallZ)
-        : head;
+      const target =
+        lt.role === 'background' ? new THREE.Vector3(0, head.y, evalRes.backWallZ) : head;
 
       pair.line1.visible = true;
       if (lt.bounce) {
@@ -152,10 +154,7 @@ export function createOverlays(): OverlaysHandle {
   const dispose = () => {
     rings.forEach((r) => r.geometry.dispose());
     ringMat.dispose();
-    camMat.dispose();
-    bodyGeom.dispose();
-    lensGeom.dispose();
-    legGeom.dispose();
+    cameraProp.dispose();
     reflGeom.dispose();
     reflMat.dispose();
     reflRim.geometry.dispose();

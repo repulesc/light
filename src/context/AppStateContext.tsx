@@ -21,6 +21,12 @@ interface AppStateContextValue {
   activeRoom: RoomConfig;
   studioScene: SceneConfig;
   activeSetupId: string | null;
+  selectedSubjectId: string;
+  setSelectedSubjectId: (id: string) => void;
+  studioSubjectFilter: string | null;
+  setStudioSubjectFilter: (id: string | null) => void;
+  openStudioPresetsTab: boolean;
+  setOpenStudioPresetsTab: (open: boolean) => void;
   toast: string | null;
   showToast: (msg: string) => void;
   setStudioScene: (updater: SceneConfig | ((prev: SceneConfig) => SceneConfig), setupId?: string | null) => void;
@@ -51,7 +57,8 @@ function cloneScene(s: SceneConfig): SceneConfig {
     room: { ...s.room },
     camera: { ...s.camera },
     headModel: s.headModel,
-    glasses: s.glasses,
+    headPose: s.headPose ? { ...s.headPose } : { yawDeg: 0, pitchDeg: 0, rollDeg: 0 },
+    glasses: false,
   };
 }
 
@@ -62,6 +69,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const initialSetup = SETUP_BY_ID['one-loop'];
   const [activeSetupId, setActiveSetupId] = useState<string | null>(initialSetup.id);
   const [studioScene, setStudioSceneState] = useState<SceneConfig>(() => cloneScene(initialSetup.scene));
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('eyeglasses');
+  const [studioSubjectFilter, setStudioSubjectFilter] = useState<string | null>(null);
+  const [openStudioPresetsTab, setOpenStudioPresetsTab] = useState<boolean>(false);
 
   useEffect(() => {
     saveAppState(state);
@@ -100,11 +110,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       if (useActiveRoom) {
         next.room = { ...activeRoom };
       }
+      next.lights = next.lights.map((l) => {
+        if (l.id === 'a' && state.kit.primaryStrobe) {
+          return { ...l, unitId: state.kit.primaryStrobe };
+        }
+        if (l.id === 'b' && state.kit.secondaryStrobe) {
+          return { ...l, unitId: state.kit.secondaryStrobe };
+        }
+        return l;
+      });
       next.camera.aperture = state.kit.defaultAperture;
       setStudioSceneState(next);
       setActiveSetupId(setupId);
     },
-    [activeRoom, state.kit.defaultAperture],
+    [activeRoom, state.kit.defaultAperture, state.kit.primaryStrobe, state.kit.secondaryStrobe],
   );
 
   const openCustomPresetInStudio = useCallback((preset: CustomPreset) => {
@@ -234,6 +253,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         activeRoom,
         studioScene,
         activeSetupId,
+        selectedSubjectId,
+        setSelectedSubjectId,
+        studioSubjectFilter,
+        setStudioSubjectFilter,
+        openStudioPresetsTab,
+        setOpenStudioPresetsTab,
         toast,
         showToast,
         setStudioScene,
