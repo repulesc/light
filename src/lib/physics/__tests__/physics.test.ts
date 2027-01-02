@@ -393,4 +393,46 @@ describe('Optical Physics Engine', () => {
       expect(svg).toContain(powerLabel);
     }
   });
+
+  it('round-trips InteractiveFloorplan coordinates and exports custom Session shoot cards cleanly', async () => {
+    const { floorplanPointToPolar } = await import('../../../components/InteractiveFloorplan');
+    const { sphericalToWorld } = await import('../geometry');
+    const { buildLightingDiagramSvg } = await import('../../diagramExport');
+
+    const eyeY = 1.15;
+    const cases: Array<[number, number, number]> = [
+      [-1.1, 1.2, 18],
+      [1.35, 0.95, 32],
+      [-0.85, -1.1, 40],
+      [0.45, 1.85, 0],
+    ];
+    for (const [wx, wz, elDeg] of cases) {
+      const { azimuthDeg, distanceM } = floorplanPointToPolar(wx, wz, elDeg);
+      const back = sphericalToWorld(azimuthDeg, elDeg, distanceM, eyeY);
+      expect(Math.hypot(back.x - wx, back.z - wz)).toBeLessThan(0.06);
+    }
+
+    const customScene = baseScene({
+      headPose: { yawDeg: -72, pitchDeg: 0, rollDeg: 0 },
+      lights: [baseLight({ azimuthDeg: -50, elevationDeg: 22, distanceM: 1.25 })],
+    });
+    const ev = evaluateScene(customScene, DEFAULT_USER_KIT);
+    for (const theme of ['dark', 'light'] as const) {
+      const svg = buildLightingDiagramSvg({
+        scene: customScene,
+        evaluation: ev,
+        kit: DEFAULT_USER_KIT,
+        locale: 'hu',
+        title: 'Esti oldalprofil próba',
+        subtitle: 'Próba 02',
+        provenance: undefined,
+        theme,
+      });
+      expect(svg.startsWith('<svg')).toBe(true);
+      expect(svg).toContain('Esti oldalprofil próba');
+      expect(svg).toContain('Próba 02');
+      expect(svg).not.toContain('Avedon');
+      expect(svg).not.toContain('Schoeller');
+    }
+  });
 });

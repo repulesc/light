@@ -19,11 +19,22 @@ import type {
   WindowWall,
 } from '../types/lighting';
 import { DiagramExportModal } from './DiagramExportModal';
+import { InteractiveFloorplan } from './InteractiveFloorplan';
 import { LightUnitPicker } from './LightUnitPicker';
 import { LocaleSwitch } from './LocaleSwitch';
 import { getOrderedStudioSetups, PresetListPanel } from './PresetListPanel';
 import { PresetPickerSheet } from './PresetPickerSheet';
 import { TelemetryHud } from './TelemetryHud';
+
+function slugify(raw: string): string {
+  const s = raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return s || 'session-study';
+}
 
 interface StudioViewProps {
   onBackToAtlas: () => void;
@@ -152,6 +163,15 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     locale,
     t,
     studioScene,
+    studioMode,
+    setStudioMode,
+    activeTakeId,
+    clearActiveTake,
+    enterSessionMode,
+    setSessionTitle,
+    captureSessionTake,
+    loadSessionTake,
+    deleteSessionTake,
     activeSetupId,
     activeRigMode,
     switchRigMode,
@@ -188,6 +208,9 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     if (mistakeMode) {
       setMistakeMode(false);
       idealSnapshotRef.current = null;
+    }
+    if (activeTakeId) {
+      clearActiveTake();
     }
     setStudioSceneRaw(updater, setupId);
   };
@@ -239,6 +262,15 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     openSetupInStudio(visibleSetups[nextIdx].id, false);
   };
 
+  const stepTake = (delta: -1 | 1) => {
+    const takes = state.sessionTakes;
+    if (takes.length < 2) return;
+    const curIdx = activeTakeId ? takes.findIndex((tk) => tk.id === activeTakeId) : -1;
+    const base = curIdx >= 0 ? curIdx : delta > 0 ? -1 : 0;
+    const nextIdx = (base + delta + takes.length) % takes.length;
+    loadSessionTake(takes[nextIdx].id);
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (pickerOpen || saveOpen || diagramOpen) return;
@@ -246,18 +278,21 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        stepSetup(-1);
+        if (studioMode === 'session') stepTake(-1);
+        else stepSetup(-1);
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        stepSetup(1);
+        if (studioMode === 'session') stepTake(1);
+        else stepSetup(1);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const setupRef = activeSetupId ? SETUP_BY_ID[activeSetupId] : undefined;
-  const activeMaster = activeSetupId ? MASTER_STUDIES[activeSetupId] : undefined;
+  const setupRef = studioMode === 'reference' && activeSetupId ? SETUP_BY_ID[activeSetupId] : undefined;
+  const activeMaster =
+    studioMode === 'reference' && activeSetupId ? MASTER_STUDIES[activeSetupId] : undefined;
   const activeMistake = useMemo(
     () => (setupRef ? getMistakeVariant(setupRef) : null),
     [setupRef],
@@ -331,7 +366,9 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     const studio = new StudioScene({ container: el, isMobile });
     sceneRef.current = studio;
     studio.setState(effectiveScene, evaluation, { viewMode, showOverlays, showPip });
-    studio.frameForScene(effectiveScene, evaluation);
+    if (studioMode === 'reference') {
+      studio.frameForScene(effectiveScene, evaluation);
+    }
     lastFramedKeyRef.current = `${activeSetupId ?? 'custom'}:${activeRigMode}`;
 
     return () => {
@@ -348,11 +385,11 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
       showPip,
     });
     const frameKey = `${activeSetupId ?? 'custom'}:${activeRigMode}`;
-    if (frameKey !== lastFramedKeyRef.current) {
+    if (studioMode === 'reference' && frameKey !== lastFramedKeyRef.current) {
       lastFramedKeyRef.current = frameKey;
       sceneRef.current?.frameForScene(effectiveScene, evaluation);
     }
-  }, [effectiveScene, evaluation, viewMode, showOverlays, showPip, activeSetupId, activeRigMode]);
+  }, [effectiveScene, evaluation, viewMode, showOverlays, showPip, activeSetupId, activeRigMode, studioMode]);
 
   const updateLight = (id: string, patch: Partial<LightSourceConfig>) => {
     if (patch.enabled === false && soloChannel === id) {
@@ -654,11 +691,82 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
   const pose = studioScene.headPose ?? { yawDeg: 0, pitchDeg: 0, rollDeg: 0 };
   const poseSummary = `${pose.yawDeg >= 0 ? `+${pose.yawDeg}` : pose.yawDeg}° / ${pose.pitchDeg >= 0 ? `+${pose.pitchDeg}` : pose.pitchDeg}°`;
 
+  const activeStudyTitle = state.sessionTitle.trim() || t.studio.untitledStudy;
+  const activeTake = activeTakeId
+    ? state.sessionTakes.find((tk) => tk.id === activeTakeId) ?? null
+    : null;
+  const effectiveTitle = studioMode === 'session' ? activeStudyTitle : presetLabel;
+
+  const currentSoftnessDeg = evaluation.primaryKey
+    ? evaluation.primaryKey.apparentAngleDeg
+    : (evaluation.window?.apparentAngleDeg ?? 0);
+
+  const handleToggleSource = (source: 'a' | 'b' | 'window' | 'reflector') => {
+    if (source === 'a' || source === 'b') {
+      const cur = studioScene.lights.find((l) => l.id === source);
+      if (!cur) return;
+      const next = !cur.enabled;
+      updateLight(source, { enabled: next });
+      setOpenSections((prev) => ({ ...prev, [source]: next }));
+    } else if (source === 'window') {
+      const next = !studioScene.window.enabled;
+      if (!next && soloChannel === 'window') setSoloChannel(null);
+      setStudioScene((prev) => ({
+        ...prev,
+        window: { ...prev.window, enabled: next },
+      }));
+      setOpenSections((prev) => ({ ...prev, window: next }));
+    } else {
+      const next = !studioScene.reflector.enabled;
+      setStudioScene((prev) => ({
+        ...prev,
+        reflector: { ...prev.reflector, enabled: next },
+      }));
+      setOpenSections((prev) => ({ ...prev, reflector: next }));
+    }
+  };
+
+  const renderModeSwitch = () => (
+    <div
+      className="flex shrink-0 rounded-full border border-[#2C2C2E] bg-[#0A0A0C] p-0.5 text-[11.5px]"
+      role="group"
+      aria-label="Studio mode"
+    >
+      <button
+        type="button"
+        onClick={() => setStudioMode('reference')}
+        className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+          studioMode === 'reference'
+            ? 'bg-[#F5F5F7] text-[#000000]'
+            : 'text-[#A1A1A6] hover:text-[#F5F5F7]'
+        }`}
+      >
+        {t.studio.modeReference}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setMistakeMode(false);
+          idealSnapshotRef.current = null;
+          setSoloChannel(null);
+          enterSessionMode();
+        }}
+        className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+          studioMode === 'session'
+            ? 'bg-[#F5F5F7] text-[#000000]'
+            : 'text-[#A1A1A6] hover:text-[#F5F5F7]'
+        }`}
+      >
+        {t.studio.modeSession}
+      </button>
+    </div>
+  );
+
   return (
     <main className="flex min-h-dvh flex-col bg-[#000000] pb-[calc(60px+env(safe-area-inset-bottom,0px))] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[1fr_376px]">
       {/* Main 3D Stage */}
       <div className="flex min-w-0 flex-col lg:overflow-hidden">
-        {/* Compact top bar: ← Back, < | Title idx List | > pager, Save, EN/HU */}
+        {/* Compact top bar: ← Back, [Ref | Session] (sm+), Pager or Editable Title, Floorplan, Save, EN/HU */}
         <header className="pt-safe flex shrink-0 items-center gap-2 border-b border-[#1C1C1E] bg-[#000000] px-3 py-2 md:px-4">
           <button
             type="button"
@@ -669,50 +777,63 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
           </button>
 
-          <div className="flex min-w-0 max-w-[460px] flex-1 items-center overflow-hidden rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C]">
-            <button
-              type="button"
-              onClick={() => stepSetup(-1)}
-              aria-label={t.studio.prevSetup}
-              className="flex h-[36px] w-[32px] shrink-0 items-center justify-center border-r border-[#1C1C1E] text-[#A1A1A6] hover:bg-[#141418] hover:text-[#F5F5F7]"
-            >
-              <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
-            </button>
+          <div className="hidden sm:flex">{renderModeSwitch()}</div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
-                  setScrollTrigger((n) => n + 1);
-                } else {
-                  setPickerOpen(true);
-                }
-              }}
-              aria-label={t.studio.presetAria}
-              className="flex h-[36px] min-w-0 flex-1 items-center justify-between gap-2 px-3 text-left transition-colors hover:bg-[#141418]"
-            >
-              <span className="truncate text-[13.5px] font-medium text-[#F5F5F7]">
-                {presetLabel}
-              </span>
-              <span className="flex shrink-0 items-center gap-2">
-                {activeIndex >= 0 ? (
-                  <span className="font-mono-tech hidden text-[11.5px] text-[#8E8E93] sm:inline">
-                    {String(activeIndex + 1).padStart(2, '0')}/{visibleSetups.length}
-                  </span>
-                ) : null}
-                <List className="h-3.5 w-3.5 text-[#8E8E93] lg:hidden" strokeWidth={1.6} />
-              </span>
-            </button>
+          {studioMode === 'reference' ? (
+            <div className="flex min-w-0 max-w-[440px] flex-1 items-center overflow-hidden rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C]">
+              <button
+                type="button"
+                onClick={() => stepSetup(-1)}
+                aria-label={t.studio.prevSetup}
+                className="flex h-[36px] w-[32px] shrink-0 items-center justify-center border-r border-[#1C1C1E] text-[#A1A1A6] hover:bg-[#141418] hover:text-[#F5F5F7]"
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => stepSetup(1)}
-              aria-label={t.studio.nextSetup}
-              className="flex h-[36px] w-[32px] shrink-0 items-center justify-center border-l border-[#1C1C1E] text-[#A1A1A6] hover:bg-[#141418] hover:text-[#F5F5F7]"
-            >
-              <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+                    setScrollTrigger((n) => n + 1);
+                  } else {
+                    setPickerOpen(true);
+                  }
+                }}
+                aria-label={t.studio.presetAria}
+                className="flex h-[36px] min-w-0 flex-1 items-center justify-between gap-2 px-3 text-left transition-colors hover:bg-[#141418]"
+              >
+                <span className="truncate text-[13.5px] font-medium text-[#F5F5F7]">
+                  {presetLabel}
+                </span>
+                <span className="flex shrink-0 items-center gap-2">
+                  {activeIndex >= 0 ? (
+                    <span className="font-mono-tech hidden text-[11.5px] text-[#8E8E93] sm:inline">
+                      {String(activeIndex + 1).padStart(2, '0')}/{visibleSetups.length}
+                    </span>
+                  ) : null}
+                  <List className="h-3.5 w-3.5 text-[#8E8E93] lg:hidden" strokeWidth={1.6} />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => stepSetup(1)}
+                aria-label={t.studio.nextSetup}
+                className="flex h-[36px] w-[32px] shrink-0 items-center justify-center border-l border-[#1C1C1E] text-[#A1A1A6] hover:bg-[#141418] hover:text-[#F5F5F7]"
+              >
+                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+              </button>
+            </div>
+          ) : (
+            <input
+              type="text"
+              value={state.sessionTitle}
+              onChange={(e) => setSessionTitle(e.target.value)}
+              placeholder={t.studio.studyTitlePlaceholder}
+              aria-label={t.studio.studyTitlePlaceholder}
+              className="h-[36px] min-w-0 max-w-[360px] flex-1 rounded-[8px] border border-[#2C2C2E] bg-[#0A0A0C] px-3 text-[13.5px] font-medium text-[#F5F5F7] placeholder:text-[#6E6E73] focus:border-[#8E8E93] focus:outline-none"
+            />
+          )}
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <button
@@ -726,7 +847,11 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             <button
               type="button"
               onClick={() => {
-                setPresetName(`${presetLabel} (${t.studio.modSuffix})`);
+                setPresetName(
+                  studioMode === 'session'
+                    ? activeStudyTitle
+                    : `${presetLabel} (${t.studio.modSuffix})`,
+                );
                 setPresetNote('');
                 setSaveOpen(true);
               }}
@@ -738,6 +863,25 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             <LocaleSwitch />
           </div>
         </header>
+
+        {/* Compact mobile mode strip (36px) so 390px header never cramps */}
+        <div className="flex h-[38px] shrink-0 items-center justify-between gap-2 border-b border-[#1C1C1E] bg-[#000000] px-3 sm:hidden">
+          {renderModeSwitch()}
+          {studioMode === 'session' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMistakeMode(false);
+                idealSnapshotRef.current = null;
+                setSoloChannel(null);
+                enterSessionMode({ lightsOut: true });
+              }}
+              className="rounded-full border border-[#2C2C2E] bg-[#0A0A0C] px-2.5 py-1 text-[11px] font-medium text-[#D1D1D6] hover:border-[#8E8E93] hover:text-[#F5F5F7]"
+            >
+              {t.studio.lightsOut}
+            </button>
+          ) : null}
+        </div>
 
         {/* Clean 3D Canvas */}
         <div
@@ -848,7 +992,16 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             ) : null}
           </div>
 
-          {/* Bottom-left floating V6 stage controls: Solo badge, Mistake delta caption, A/B & Rig pills */}
+          {/* Centered dark-room cue in Session mode when all sources are OFF */}
+          {studioMode === 'session' && activeEmitterCount === 0 ? (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center">
+              <div className="rounded-full border border-white/15 bg-black/75 px-4 py-2 text-[12.5px] font-medium text-[#D1D1D6] backdrop-blur-md">
+                {t.studio.lightsOutHint}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Bottom-left floating stage controls */}
           <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-24px)] flex-col items-start gap-1.5 lg:max-w-[calc(100%-248px)]">
             {soloIsValid && soloChannel ? (
               <button
@@ -875,7 +1028,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
               </button>
             ) : null}
 
-            {mistakeMode && activeMistake && idealEval
+            {studioMode === 'reference' && mistakeMode && activeMistake && idealEval
               ? (() => {
                   const idealAngle = idealEval.primaryKey
                     ? idealEval.primaryKey.apparentAngleDeg
@@ -930,71 +1083,141 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                 })()
               : null}
 
-            <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-              {setupRef ? (
-                <div className="flex rounded-full border border-white/15 bg-black/75 p-0.5 text-[11.5px] backdrop-blur-md">
-                  <button
-                    type="button"
-                    onClick={() => toggleMistake(false)}
-                    className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
-                      !mistakeMode
-                        ? 'bg-[#F5F5F7] text-[#000000]'
-                        : 'text-[#D1D1D6] hover:text-white'
-                    }`}
-                  >
-                    {t.studio.idealMode}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleMistake(true)}
-                    className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
-                      mistakeMode
-                        ? 'bg-[#E09F5A] text-[#000000]'
-                        : 'text-[#D1D1D6] hover:text-white'
-                    }`}
-                  >
-                    {t.studio.mistakeMode}
-                  </button>
-                </div>
-              ) : null}
+            {studioMode === 'reference' ? (
+              <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+                {setupRef ? (
+                  <div className="flex rounded-full border border-white/15 bg-black/75 p-0.5 text-[11.5px] backdrop-blur-md">
+                    <button
+                      type="button"
+                      onClick={() => toggleMistake(false)}
+                      className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+                        !mistakeMode
+                          ? 'bg-[#F5F5F7] text-[#000000]'
+                          : 'text-[#D1D1D6] hover:text-white'
+                      }`}
+                    >
+                      {t.studio.idealMode}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleMistake(true)}
+                      className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+                        mistakeMode
+                          ? 'bg-[#E09F5A] text-[#000000]'
+                          : 'text-[#D1D1D6] hover:text-white'
+                      }`}
+                    >
+                      {t.studio.mistakeMode}
+                    </button>
+                  </div>
+                ) : null}
 
-              {activeMaster && (activeMaster.studioScene || activeMaster.kitScene) ? (
-                <div className="flex rounded-full border border-white/15 bg-black/75 p-0.5 text-[11.5px] backdrop-blur-md">
+                {activeMaster && (activeMaster.studioScene || activeMaster.kitScene) ? (
+                  <div className="flex rounded-full border border-white/15 bg-black/75 p-0.5 text-[11.5px] backdrop-blur-md">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMistakeMode(false);
+                        idealSnapshotRef.current = null;
+                        setSoloChannel(null);
+                        switchRigMode('studio');
+                      }}
+                      className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+                        activeRigMode === 'studio'
+                          ? 'bg-[#F5F5F7] text-[#000000]'
+                          : 'text-[#D1D1D6] hover:text-white'
+                      }`}
+                    >
+                      {t.studio.rigOriginal}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMistakeMode(false);
+                        idealSnapshotRef.current = null;
+                        setSoloChannel(null);
+                        switchRigMode('kit');
+                      }}
+                      className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+                        activeRigMode === 'kit'
+                          ? 'bg-[#F5F5F7] text-[#000000]'
+                          : 'text-[#D1D1D6] hover:text-white'
+                      }`}
+                    >
+                      {t.studio.rigMyKit}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1 rounded-full border border-white/15 bg-black/75 p-0.5 text-[11.5px] backdrop-blur-md">
+                  {state.sessionTakes.map((tk) => {
+                    const active = tk.id === activeTakeId;
+                    const label = String(tk.number).padStart(2, '0');
+                    return (
+                      <span
+                        key={tk.id}
+                        className={`inline-flex items-center rounded-full transition-colors ${
+                          active
+                            ? 'bg-[#F5F5F7] text-[#000000]'
+                            : 'text-[#D1D1D6] hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSoloChannel(null);
+                            loadSessionTake(tk.id);
+                          }}
+                          title={`${tk.ratioLabel} · ${tk.softnessDeg}°`}
+                          className="font-mono-tech rounded-full px-2 py-1 text-[11px] font-semibold"
+                        >
+                          {label}
+                        </button>
+                        {active ? (
+                          <button
+                            type="button"
+                            onClick={() => deleteSessionTake(tk.id)}
+                            aria-label={t.studio.deleteTake}
+                            title={t.studio.deleteTake}
+                            className="pr-1.5 text-[11px] text-[#525258] hover:text-[#000000]"
+                          >
+                            ×
+                          </button>
+                        ) : null}
+                      </span>
+                    );
+                  })}
                   <button
                     type="button"
-                    onClick={() => {
-                      setMistakeMode(false);
-                      idealSnapshotRef.current = null;
-                      setSoloChannel(null);
-                      switchRigMode('studio');
-                    }}
-                    className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
-                      activeRigMode === 'studio'
-                        ? 'bg-[#F5F5F7] text-[#000000]'
-                        : 'text-[#D1D1D6] hover:text-white'
-                    }`}
+                    onClick={() =>
+                      captureSessionTake(
+                        effectiveScene,
+                        evaluation.radiosity.keyFillRatioLabel,
+                        currentSoftnessDeg,
+                      )
+                    }
+                    className="rounded-full px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-[#5CC994] hover:bg-[#5CC994]/15"
                   >
-                    {t.studio.rigOriginal}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMistakeMode(false);
-                      idealSnapshotRef.current = null;
-                      setSoloChannel(null);
-                      switchRigMode('kit');
-                    }}
-                    className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
-                      activeRigMode === 'kit'
-                        ? 'bg-[#F5F5F7] text-[#000000]'
-                        : 'text-[#D1D1D6] hover:text-white'
-                    }`}
-                  >
-                    {t.studio.rigMyKit}
+                    {t.studio.addTake}
                   </button>
                 </div>
-              ) : null}
-            </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMistakeMode(false);
+                    idealSnapshotRef.current = null;
+                    setSoloChannel(null);
+                    enterSessionMode({ lightsOut: true });
+                  }}
+                  className="hidden rounded-full border border-white/15 bg-black/75 px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-[#D1D1D6] backdrop-blur-md transition-colors hover:border-white/35 hover:text-[#F5F5F7] sm:inline-flex"
+                >
+                  {t.studio.lightsOut}
+                </button>
+              </div>
+            )}
           </div>
 
           {viewMode === 'room' && showPip ? (
@@ -1007,23 +1230,57 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
         <TelemetryHud evaluation={evaluation} />
       </div>
 
-      {/* Right Sidebar: Permanent vertical split on desktop (Presets top + Controls below); Controls accordion on mobile */}
+      {/* Right Sidebar: Reference shows Presets list on desktop; Session shows Interactive 2D Floorplan on desktop & mobile */}
       <aside className="flex flex-col border-t border-[#1C1C1E] bg-[#000000] lg:h-full lg:min-h-0 lg:overflow-hidden lg:border-l lg:border-t-0">
-        {/* Desktop Presets panel (always visible) */}
-        <div className="hidden h-[44%] min-h-[240px] max-h-[420px] shrink-0 flex-col border-b border-[#1C1C1E] lg:flex">
-          <PresetListPanel
-            activeSetupId={activeSetupId}
-            myGearOnly={myGearOnly}
-            onToggleMyGear={() => setMyGearOnly((v) => !v)}
-            onSelect={(id) => {
-              setMistakeMode(false);
-              idealSnapshotRef.current = null;
-              setSoloChannel(null);
-              openSetupInStudio(id, false);
-            }}
-            scrollTrigger={scrollTrigger}
-          />
-        </div>
+        {studioMode === 'reference' ? (
+          <div className="hidden h-[44%] min-h-[240px] max-h-[420px] shrink-0 flex-col border-b border-[#1C1C1E] lg:flex">
+            <PresetListPanel
+              activeSetupId={activeSetupId}
+              myGearOnly={myGearOnly}
+              onToggleMyGear={() => setMyGearOnly((v) => !v)}
+              onSelect={(id) => {
+                setMistakeMode(false);
+                idealSnapshotRef.current = null;
+                setSoloChannel(null);
+                openSetupInStudio(id, false);
+              }}
+              scrollTrigger={scrollTrigger}
+            />
+          </div>
+        ) : (
+          <div className="shrink-0">
+            <InteractiveFloorplan
+              scene={studioScene}
+              evaluation={evaluation}
+              onMoveLight={(id, azimuthDeg, distanceM, ensureStand) =>
+                updateLight(id, {
+                  azimuthDeg,
+                  distanceM,
+                  ...(ensureStand ? { mount: 'stand' } : {}),
+                })
+              }
+              onMoveReflector={(placement, distanceM) =>
+                setStudioScene((prev) => ({
+                  ...prev,
+                  reflector: { ...prev.reflector, placement, distanceM },
+                }))
+              }
+              onSetHeadYaw={(yawDeg) =>
+                setStudioScene((prev) => ({
+                  ...prev,
+                  headPose: { ...(prev.headPose ?? { yawDeg: 0, pitchDeg: 0, rollDeg: 0 }), yawDeg },
+                }))
+              }
+              onSelectPosePreset={(yaw, pitch) =>
+                setStudioScene((prev) => ({
+                  ...prev,
+                  headPose: { yawDeg: yaw, pitchDeg: pitch, rollDeg: 0 },
+                }))
+              }
+              onToggleSource={handleToggleSource}
+            />
+          </div>
+        )}
 
         {/* Controls accordion (always visible on mobile & desktop below presets) */}
         <div className="thin-scroll divide-y divide-[#1C1C1E] lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
@@ -1153,8 +1410,8 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
           ) : null}
         </section>
 
-        {/* Optional Reflector / Negative Fill (shown if owned in Profile or active in current scene) */}
-        {state.kit.hasReflectorBoard || studioScene.reflector.enabled ? (
+        {/* Optional Reflector / Negative Fill (always shown in Session mode, or if owned/active) */}
+        {studioMode === 'session' || state.kit.hasReflectorBoard || studioScene.reflector.enabled ? (
           <section>
             <AccordionHeader
               title={t.studio.reflTitle}
@@ -1244,7 +1501,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
           </section>
         ) : null}
 
-        {/* Static Head Pose (zero live animation!) */}
+        {/* Static Head Pose (1-tap sideways presets always visible; full sliders expand on click) */}
         <section>
           <AccordionHeader
             title={t.studio.poseTitle}
@@ -1252,44 +1509,44 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             open={openSections.pose}
             onToggleOpen={() => toggleSection('pose')}
           />
+          <div className="flex flex-wrap gap-1.5 px-4 pb-3">
+            {[
+              { label: t.studio.poseProfileL, yaw: -72, pitch: 0 },
+              { label: t.studio.poseThreeQuarterL, yaw: -30, pitch: 0 },
+              { label: t.studio.poseFront, yaw: 0, pitch: 0 },
+              { label: t.studio.poseThreeQuarterR, yaw: 30, pitch: 0 },
+              { label: t.studio.poseProfileR, yaw: 72, pitch: 0 },
+            ].map((preset) => {
+              const active = Math.abs(pose.yawDeg - preset.yaw) <= 2 && Math.abs(pose.pitchDeg - preset.pitch) <= 2;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() =>
+                    setStudioScene((prev) => ({
+                      ...prev,
+                      headPose: { yawDeg: preset.yaw, pitchDeg: preset.pitch, rollDeg: 0 },
+                    }))
+                  }
+                  className={`h-[28px] rounded-[7px] border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                    active
+                      ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
+                      : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#A1A1A6] hover:text-[#F5F5F7]'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
           {openSections.pose ? (
             <div className="space-y-3.5 px-4 pb-4 pt-0.5">
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { label: t.studio.poseFront, yaw: 0, pitch: 0 },
-                  { label: t.studio.poseThreeQuarterL, yaw: -25, pitch: -2 },
-                  { label: t.studio.poseThreeQuarterR, yaw: 25, pitch: -2 },
-                  { label: t.studio.poseChinDown, yaw: 0, pitch: 12 },
-                  { label: t.studio.poseProfile, yaw: -62, pitch: 0 },
-                ].map((preset) => {
-                  const active = pose.yawDeg === preset.yaw && pose.pitchDeg === preset.pitch;
-                  return (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() =>
-                        setStudioScene((prev) => ({
-                          ...prev,
-                          headPose: { yawDeg: preset.yaw, pitchDeg: preset.pitch, rollDeg: 0 },
-                        }))
-                      }
-                      className={`h-[30px] rounded-[7px] border px-2.5 text-[11.5px] font-medium transition-colors ${
-                        active
-                          ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
-                          : 'border-[#2C2C2E] bg-[#0A0A0C] text-[#A1A1A6] hover:text-[#F5F5F7]'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
               <SliderField
                 label={t.studio.poseYaw}
                 value={pose.yawDeg}
                 display={`${pose.yawDeg > 0 ? `+${pose.yawDeg}` : pose.yawDeg}°`}
-                min={-75}
-                max={75}
+                min={-85}
+                max={85}
                 step={1}
                 onChange={(v) =>
                   setStudioScene((prev) => ({
@@ -1309,6 +1566,20 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                   setStudioScene((prev) => ({
                     ...prev,
                     headPose: { ...(prev.headPose ?? { yawDeg: 0, pitchDeg: 0, rollDeg: 0 }), pitchDeg: v },
+                  }))
+                }
+              />
+              <SliderField
+                label={t.studio.poseRoll}
+                value={pose.rollDeg}
+                display={`${pose.rollDeg > 0 ? `+${pose.rollDeg}` : pose.rollDeg}°`}
+                min={-15}
+                max={15}
+                step={1}
+                onChange={(v) =>
+                  setStudioScene((prev) => ({
+                    ...prev,
+                    headPose: { ...(prev.headPose ?? { yawDeg: 0, pitchDeg: 0, rollDeg: 0 }), rollDeg: v },
                   }))
                 }
               />
@@ -1605,18 +1876,24 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
         <DiagramExportModal
           scene={effectiveScene}
           evaluation={evaluation}
-          title={presetLabel}
+          title={effectiveTitle}
           subtitle={
-            activeMaster
-              ? `${activeMaster.creator} · ${(locale === 'hu' ? activeMaster.hu : activeMaster.en).work}`
-              : undefined
+            studioMode === 'session'
+              ? activeTake
+                ? `${locale === 'hu' ? 'Próba' : 'Take'} ${String(activeTake.number).padStart(2, '0')}`
+                : t.studio.modeSession
+              : activeMaster
+                ? `${activeMaster.creator} · ${(locale === 'hu' ? activeMaster.hu : activeMaster.en).work}`
+                : undefined
           }
           provenance={
-            activeMaster
-              ? (locale === 'hu' ? activeMaster.hu : activeMaster.en).originalRig
-              : undefined
+            studioMode === 'session'
+              ? undefined
+              : activeMaster
+                ? (locale === 'hu' ? activeMaster.hu : activeMaster.en).originalRig
+                : undefined
           }
-          slug={activeSetupId ?? 'custom'}
+          slug={studioMode === 'session' ? slugify(activeStudyTitle) : (activeSetupId ?? 'custom')}
           onClose={() => setDiagramOpen(false)}
         />
       ) : null}

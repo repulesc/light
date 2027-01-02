@@ -40,6 +40,16 @@ export interface CustomPreset {
 
 export type Locale = 'en' | 'hu';
 export type AppTab = 'atlas' | 'studio' | 'subjects' | 'kit';
+export type StudioMode = 'reference' | 'session';
+
+export interface SessionTake {
+  id: string;
+  number: number;
+  createdAt: string;
+  ratioLabel: string;
+  softnessDeg: number;
+  scene: SceneConfig;
+}
 
 export interface AppState {
   locale: Locale;
@@ -49,4 +59,6 @@ export interface AppState {
   customPresets: CustomPreset[];
   bookmarkedIds: string[];
   compareIds: string[];
+  sessionTitle: string;
+  sessionTakes: SessionTake[];
 }

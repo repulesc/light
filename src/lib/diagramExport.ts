@@ -303,18 +303,20 @@ export function buildLightingDiagramSvg(input: DiagramExportInput): string {
     }
     parts.push(`</g>`);
 
-    // Light callout badge (anchored outward horizontally to prevent symmetric overlap)
+    // Light callout badge (anchored outward for symmetric separation, flipped inward near side walls)
     let calloutX = lx;
     let calloutY = ly < sy ? ly - 24 : ly + 28;
     let anchor: 'start' | 'middle' | 'end' = 'middle';
+    const nearLeftWall = lx - rx0 < 95;
+    const nearRightWall = rx0 + drawW - lx < 95;
     if (lt.sourcePos.x < -0.18) {
-      calloutX = lx - 18;
-      calloutY = ly + 4;
-      anchor = 'end';
+      calloutX = nearLeftWall ? lx + 18 : lx - 18;
+      calloutY = nearLeftWall ? ly + 26 : ly + 4;
+      anchor = nearLeftWall ? 'start' : 'end';
     } else if (lt.sourcePos.x > 0.18) {
-      calloutX = lx + 18;
-      calloutY = ly + 4;
-      anchor = 'start';
+      calloutX = nearRightWall ? lx - 18 : lx + 18;
+      calloutY = nearRightWall ? ly + 26 : ly + 4;
+      anchor = nearRightWall ? 'end' : 'start';
     }
     const labelStr = `${lt.lightId.toUpperCase()}: ${lt.exposure.powerLabel}`;
     const metaStr = `${lt.distanceM.toFixed(2)}m · h ${lt.sourcePos.y.toFixed(2)}m`;
@@ -334,7 +336,7 @@ export function buildLightingDiagramSvg(input: DiagramExportInput): string {
   parts.push(`<polygon points="-4,10 4,10 0,18" fill="${palette.text}" />`);
   parts.push(`</g>`);
   parts.push(
-    `<text x="${sx.toFixed(1)}" y="${(sy - 20).toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-size="10.5" font-weight="600">${locale === 'hu' ? 'ALANY' : 'SUBJECT'}</text>`,
+    `<text x="${sx.toFixed(1)}" y="${(sy - 24).toFixed(1)}" text-anchor="middle" fill="${palette.text}" font-size="10.5" font-weight="600">${locale === 'hu' ? 'ALANY' : 'SUBJECT'}</text>`,
   );
 
   // Camera glyph
@@ -502,7 +504,7 @@ export function buildLightingDiagramSvg(input: DiagramExportInput): string {
   // Footer note
   const footerNote =
     provenance ||
-    evaluation.warnings[0]?.title ||
+    (locale === 'en' ? evaluation.warnings[0]?.title : undefined) ||
     (locale === 'hu'
       ? 'A teljesítményértékek az aktív szoba és rekesz/ISO alapján számoltak (ISO 100 kulcsszám).'
       : 'Flash powers computed from active room dimensions, aperture, and ISO.');

@@ -12,7 +12,7 @@ import { MASTER_STUDIES, type RigMode } from '../data/setupVariants';
 import { TRANSLATIONS, type Translations } from '../data/i18n';
 import { getDefaultAppState, loadAppState, saveAppState } from '../lib/storage';
 import type { RoomConfig, SceneConfig } from '../types/lighting';
-import type { AppState, CustomPreset, Locale, UserKit } from '../types/user';
+import type { AppState, CustomPreset, Locale, SessionTake, StudioMode, UserKit } from '../types/user';
 
 interface AppStateContextValue {
   state: AppState;
@@ -21,6 +21,16 @@ interface AppStateContextValue {
   setLocale: (locale: Locale) => void;
   activeRoom: RoomConfig;
   studioScene: SceneConfig;
+  studioMode: StudioMode;
+  setStudioMode: (mode: StudioMode) => void;
+  activeTakeId: string | null;
+  clearActiveTake: () => void;
+  enterSessionMode: (opts?: { lightsOut?: boolean }) => void;
+  setSessionTitle: (title: string) => void;
+  captureSessionTake: (scene: SceneConfig, ratioLabel: string, softnessDeg: number) => void;
+  loadSessionTake: (takeId: string) => void;
+  deleteSessionTake: (takeId: string) => void;
+  clearSessionTakes: () => void;
   activeSetupId: string | null;
   activeRigMode: RigMode;
   switchRigMode: (mode: RigMode) => void;
@@ -70,6 +80,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const initialSetup = SETUP_BY_ID['one-loop'];
   const [activeSetupId, setActiveSetupId] = useState<string | null>(initialSetup.id);
   const [activeRigMode, setActiveRigMode] = useState<RigMode>('kit');
+  const [studioMode, setStudioMode] = useState<StudioMode>('reference');
+  const [activeTakeId, setActiveTakeId] = useState<string | null>(null);
   const [studioScene, setStudioSceneState] = useState<SceneConfig>(() => cloneScene(initialSetup.scene));
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('prominent-nose');
   const [studioSubjectFilter, setStudioSubjectFilter] = useState<string | null>(null);
@@ -103,6 +115,77 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const clearActiveTake = useCallback(() => {
+    setActiveTakeId(null);
+  }, []);
+
+  const enterSessionMode = useCallback(
+    (opts?: { lightsOut?: boolean }) => {
+      setStudioMode('session');
+      if (opts?.lightsOut) {
+        setStudioSceneState((prev) => {
+          const next = cloneScene(prev);
+          next.lights = next.lights.map((l) => ({ ...l, enabled: false }));
+          next.window = { ...next.window, enabled: false };
+          next.reflector = { ...next.reflector, enabled: false };
+          next.room = { ...activeRoom };
+          next.headPose = { yawDeg: 0, pitchDeg: 0, rollDeg: 0 };
+          return next;
+        });
+        setActiveTakeId(null);
+      }
+    },
+    [activeRoom],
+  );
+
+  const setSessionTitle = useCallback((title: string) => {
+    setState((prev) => ({ ...prev, sessionTitle: title }));
+  }, []);
+
+  const captureSessionTake = useCallback(
+    (scene: SceneConfig, ratioLabel: string, softnessDeg: number) => {
+      const maxNum = state.sessionTakes.reduce((m, tk) => Math.max(m, tk.number), 0);
+      const nextNum = maxNum + 1;
+      const newId = `take-${Date.now()}-${nextNum}`;
+      const take: SessionTake = {
+        id: newId,
+        number: nextNum,
+        createdAt: new Date().toISOString(),
+        ratioLabel,
+        softnessDeg: Math.round(softnessDeg),
+        scene: cloneScene(scene),
+      };
+      setState((prev) => ({ ...prev, sessionTakes: [...prev.sessionTakes, take].slice(-12) }));
+      setActiveTakeId(newId);
+      showToast(t.studio.takeSavedToast(nextNum));
+    },
+    [showToast, state.sessionTakes, t.studio],
+  );
+
+  const loadSessionTake = useCallback(
+    (takeId: string) => {
+      const found = state.sessionTakes.find((tk) => tk.id === takeId);
+      if (!found) return;
+      setStudioSceneState(cloneScene(found.scene));
+      setActiveTakeId(takeId);
+      setStudioMode('session');
+    },
+    [state.sessionTakes],
+  );
+
+  const deleteSessionTake = useCallback((takeId: string) => {
+    setState((prev) => ({
+      ...prev,
+      sessionTakes: prev.sessionTakes.filter((tk) => tk.id !== takeId),
+    }));
+    setActiveTakeId((cur) => (cur === takeId ? null : cur));
+  }, []);
+
+  const clearSessionTakes = useCallback(() => {
+    setState((prev) => ({ ...prev, sessionTakes: [] }));
+    setActiveTakeId(null);
+  }, []);
+
   const openSetupInStudio = useCallback(
     (setupId: string, useActiveRoom = false, rigModeOverride?: RigMode) => {
       const s = SETUP_BY_ID[setupId];
@@ -132,6 +215,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setStudioSceneState(next);
       setActiveSetupId(setupId);
       setActiveRigMode(rigMode);
+      setStudioMode('reference');
+      setActiveTakeId(null);
     },
     [activeRoom, state.kit.defaultAperture, state.kit.primaryStrobe, state.kit.secondaryStrobe],
   );
@@ -148,6 +233,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setStudioSceneState(cloneScene(preset.scene));
     setActiveSetupId(preset.basedOnSetupId ?? null);
     setActiveRigMode('kit');
+    setStudioMode('session');
+    setActiveTakeId(null);
+    setState((prev) => ({ ...prev, sessionTitle: preset.name }));
   }, []);
 
   const updateKit = useCallback((updater: (prev: UserKit) => UserKit) => {
@@ -197,13 +285,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         name: cleanName,
         note: note.trim(),
         createdAt: new Date().toISOString(),
-        basedOnSetupId: activeSetupId ?? undefined,
+        basedOnSetupId: studioMode === 'reference' ? (activeSetupId ?? undefined) : undefined,
         scene: cloneScene(studioScene),
       };
       setState((prev) => ({ ...prev, customPresets: [preset, ...prev.customPresets] }));
       showToast(t.toasts.savedPreset(cleanName));
     },
-    [activeSetupId, showToast, studioScene, t.studio.customScene, t.toasts],
+    [activeSetupId, showToast, studioMode, studioScene, t.studio.customScene, t.toasts],
   );
 
   const deleteCustomPreset = useCallback((presetId: string) => {
@@ -271,6 +359,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setLocale,
         activeRoom,
         studioScene,
+        studioMode,
+        setStudioMode,
+        activeTakeId,
+        clearActiveTake,
+        enterSessionMode,
+        setSessionTitle,
+        captureSessionTake,
+        loadSessionTake,
+        deleteSessionTake,
+        clearSessionTakes,
         activeSetupId,
         activeRigMode,
         switchRigMode,

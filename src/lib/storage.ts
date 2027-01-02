@@ -24,6 +24,8 @@ export function getDefaultAppState(): AppState {
     customPresets: [],
     bookmarkedIds: [],
     compareIds: [],
+    sessionTitle: '',
+    sessionTakes: [],
   };
 }
 
@@ -53,6 +55,9 @@ export function loadAppState(): AppState {
     const compareIds = Array.isArray(parsed.compareIds)
       ? parsed.compareIds.filter((id) => typeof id === 'string' && Boolean(SETUP_BY_ID[id])).slice(0, 3)
       : [];
+    const sessionTakes = Array.isArray(parsed.sessionTakes)
+      ? parsed.sessionTakes.filter((tk) => tk && typeof tk.id === 'string' && tk.scene).slice(-12)
+      : [];
 
     return {
       locale: parsed.locale === 'hu' || parsed.locale === 'en' ? parsed.locale : def.locale,
@@ -68,6 +73,8 @@ export function loadAppState(): AppState {
       customPresets: Array.isArray(parsed.customPresets) ? parsed.customPresets : [],
       bookmarkedIds,
       compareIds,
+      sessionTitle: typeof parsed.sessionTitle === 'string' ? parsed.sessionTitle : '',
+      sessionTakes,
     };
   } catch {
     return getDefaultAppState();

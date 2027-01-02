@@ -187,8 +187,11 @@ export interface Translations {
     poseThreeQuarterR: string;
     poseChinDown: string;
     poseProfile: string;
+    poseProfileL: string;
+    poseProfileR: string;
     poseYaw: string;
     posePitch: string;
+    poseRoll: string;
     idealMode: string;
     mistakeMode: string;
     mistakePrefix: string;
@@ -206,6 +209,16 @@ export interface Translations {
     diagramSavePng: string;
     diagramSaveSvg: string;
     diagramClose: string;
+    modeReference: string;
+    modeSession: string;
+    untitledStudy: string;
+    studyTitlePlaceholder: string;
+    lightsOut: string;
+    lightsOutHint: string;
+    addTake: string;
+    deleteTake: string;
+    floorplanDragTitle: string;
+    takeSavedToast: (n: number) => string;
   };
   subjects: {
     title: string;
@@ -497,8 +510,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       poseThreeQuarterR: '3/4 R',
       poseChinDown: 'Chin ↓',
       poseProfile: 'Profile',
+      poseProfileL: 'Profile L',
+      poseProfileR: 'Profile R',
       poseYaw: 'Turn (Yaw)',
       posePitch: 'Tilt (Pitch)',
+      poseRoll: 'Head Tilt (Roll)',
       idealMode: 'Ideal',
       mistakeMode: 'Common Mistake',
       mistakePrefix: 'Mistake',
@@ -516,6 +532,16 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       diagramSavePng: 'Save PNG',
       diagramSaveSvg: 'Save SVG',
       diagramClose: 'Close',
+      modeReference: 'Reference',
+      modeSession: 'Session',
+      untitledStudy: 'Untitled Study',
+      studyTitlePlaceholder: 'Study title…',
+      lightsOut: 'Lights Out',
+      lightsOutHint: 'Room is dark — turn on Light A, Window, or tap a source above.',
+      addTake: '+ Take',
+      deleteTake: 'Remove take',
+      floorplanDragTitle: '2D Floorplan',
+      takeSavedToast: (n) => `Take ${String(n).padStart(2, '0')} captured`,
     },
     subjects: {
       title: 'Subjects',
@@ -888,12 +914,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       tierAvoid: 'Kerülendő',
       poseTitle: 'Fejpóz',
       poseFront: 'Szemből',
-      poseThreeQuarterL: '3/4 bal',
-      poseThreeQuarterR: '3/4 jobb',
+      poseThreeQuarterL: '3/4 B',
+      poseThreeQuarterR: '3/4 J',
       poseChinDown: 'Áll le',
       poseProfile: 'Profil',
+      poseProfileL: 'Profil B',
+      poseProfileR: 'Profil J',
       poseYaw: 'Elfordítás',
       posePitch: 'Bólintás',
+      poseRoll: 'Fejdöntés',
       idealMode: 'Ideális',
       mistakeMode: 'Tipikus hiba',
       mistakePrefix: 'Tipikus hiba',
@@ -911,6 +940,16 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       diagramSavePng: 'PNG mentése',
       diagramSaveSvg: 'SVG letöltése',
       diagramClose: 'Bezárás',
+      modeReference: 'Referencia',
+      modeSession: 'Saját',
+      untitledStudy: 'Névtelen próba',
+      studyTitlePlaceholder: 'Próba neve…',
+      lightsOut: 'Sötét szoba',
+      lightsOutHint: 'Sötét a szoba — kapcsold be a Főfény A-t, az Ablakot vagy egy forrást.',
+      addTake: '+ Próba',
+      deleteTake: 'Próba törlése',
+      floorplanDragTitle: '2D alaprajz',
+      takeSavedToast: (n) => `${String(n).padStart(2, '0')}. próba rögzítve`,
     },
     subjects: {
       title: 'Arcok',
