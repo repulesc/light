@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { SETUP_BY_ID } from '../data/setups';
+import { MASTER_STUDIES, type RigMode } from '../data/setupVariants';
 import { TRANSLATIONS, type Translations } from '../data/i18n';
 import { getDefaultAppState, loadAppState, saveAppState } from '../lib/storage';
 import type { RoomConfig, SceneConfig } from '../types/lighting';
@@ -21,6 +22,8 @@ interface AppStateContextValue {
   activeRoom: RoomConfig;
   studioScene: SceneConfig;
   activeSetupId: string | null;
+  activeRigMode: RigMode;
+  switchRigMode: (mode: RigMode) => void;
   selectedSubjectId: string;
   setSelectedSubjectId: (id: string) => void;
   studioSubjectFilter: string | null;
@@ -28,7 +31,7 @@ interface AppStateContextValue {
   toast: string | null;
   showToast: (msg: string) => void;
   setStudioScene: (updater: SceneConfig | ((prev: SceneConfig) => SceneConfig), setupId?: string | null) => void;
-  openSetupInStudio: (setupId: string, useActiveRoom?: boolean) => void;
+  openSetupInStudio: (setupId: string, useActiveRoom?: boolean, rigModeOverride?: RigMode) => void;
   openCustomPresetInStudio: (preset: CustomPreset) => void;
   updateKit: (updater: (prev: UserKit) => UserKit) => void;
   resetKit: () => void;
@@ -66,6 +69,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const initialSetup = SETUP_BY_ID['one-loop'];
   const [activeSetupId, setActiveSetupId] = useState<string | null>(initialSetup.id);
+  const [activeRigMode, setActiveRigMode] = useState<RigMode>('kit');
   const [studioScene, setStudioSceneState] = useState<SceneConfig>(() => cloneScene(initialSetup.scene));
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('prominent-nose');
   const [studioSubjectFilter, setStudioSubjectFilter] = useState<string | null>(null);
@@ -100,32 +104,50 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const openSetupInStudio = useCallback(
-    (setupId: string, useActiveRoom = false) => {
+    (setupId: string, useActiveRoom = false, rigModeOverride?: RigMode) => {
       const s = SETUP_BY_ID[setupId];
       if (!s) return;
-      const next = cloneScene(s.scene);
+      const master = MASTER_STUDIES[setupId];
+      const rigMode: RigMode = rigModeOverride ?? master?.defaultRigMode ?? 'kit';
+      const sourceScene =
+        rigMode === 'studio'
+          ? (master?.studioScene ?? s.scene)
+          : (master?.kitScene ?? s.scene);
+      const next = cloneScene(sourceScene);
       if (useActiveRoom) {
         next.room = { ...activeRoom };
       }
-      next.lights = next.lights.map((l) => {
-        if (l.id === 'a' && state.kit.primaryStrobe) {
-          return { ...l, unitId: state.kit.primaryStrobe };
-        }
-        if (l.id === 'b' && state.kit.secondaryStrobe) {
-          return { ...l, unitId: state.kit.secondaryStrobe };
-        }
-        return l;
-      });
-      next.camera.aperture = state.kit.defaultAperture;
+      if (rigMode === 'kit') {
+        next.lights = next.lights.map((l) => {
+          if (l.id === 'a' && state.kit.primaryStrobe) {
+            return { ...l, unitId: state.kit.primaryStrobe };
+          }
+          if (l.id === 'b' && state.kit.secondaryStrobe) {
+            return { ...l, unitId: state.kit.secondaryStrobe };
+          }
+          return l;
+        });
+        next.camera.aperture = state.kit.defaultAperture;
+      }
       setStudioSceneState(next);
       setActiveSetupId(setupId);
+      setActiveRigMode(rigMode);
     },
     [activeRoom, state.kit.defaultAperture, state.kit.primaryStrobe, state.kit.secondaryStrobe],
+  );
+
+  const switchRigMode = useCallback(
+    (mode: RigMode) => {
+      if (!activeSetupId) return;
+      openSetupInStudio(activeSetupId, false, mode);
+    },
+    [activeSetupId, openSetupInStudio],
   );
 
   const openCustomPresetInStudio = useCallback((preset: CustomPreset) => {
     setStudioSceneState(cloneScene(preset.scene));
     setActiveSetupId(preset.basedOnSetupId ?? null);
+    setActiveRigMode('kit');
   }, []);
 
   const updateKit = useCallback((updater: (prev: UserKit) => UserKit) => {
@@ -250,6 +272,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         activeRoom,
         studioScene,
         activeSetupId,
+        activeRigMode,
+        switchRigMode,
         selectedSubjectId,
         setSelectedSubjectId,
         studioSubjectFilter,

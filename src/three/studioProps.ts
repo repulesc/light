@@ -259,12 +259,12 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
   const root = new THREE.Group();
   root.name = name;
 
-  const matteBlack = new THREE.MeshStandardMaterial({ color: 0x1d1e22, roughness: 0.52, metalness: 0.42 });
+  const matteBlack = new THREE.MeshStandardMaterial({ color: 0x2c2f38, roughness: 0.52, metalness: 0.42 });
   const anodized = new THREE.MeshStandardMaterial({ color: 0x454952, roughness: 0.34, metalness: 0.80 });
   const copperRing = new THREE.MeshStandardMaterial({ color: 0xc2773e, roughness: 0.30, metalness: 0.86 });
   const fabricMat = new THREE.MeshStandardMaterial({
-    color: 0x17181c,
-    roughness: 0.88,
+    color: 0x2a2d36,
+    roughness: 0.78,
     metalness: 0.04,
     side: THREE.DoubleSide,
   });
@@ -308,8 +308,9 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
     emissiveIntensity: 0.65,
     roughness: 0.5,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.58,
     side: THREE.DoubleSide,
+    depthWrite: false,
   });
   const softboxBaffleMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
@@ -463,6 +464,134 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
   octaboxGroup.add(octaCone, octaRim, octaBaffle, eggcrateGroup);
   octaboxGroup.visible = false;
 
+  const bowlMat = new THREE.MeshStandardMaterial({
+    color: 0xd0d3da,
+    roughness: 0.30,
+    metalness: 0.72,
+    side: THREE.DoubleSide,
+  });
+  const dishBackMat = new THREE.MeshStandardMaterial({
+    color: 0x26282e,
+    roughness: 0.44,
+    metalness: 0.65,
+    side: THREE.DoubleSide,
+  });
+  const dishSockMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.95,
+    roughness: 0.55,
+    transparent: true,
+    opacity: 0.78,
+    side: THREE.DoubleSide,
+  });
+  const scrimSilkMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.85,
+    roughness: 0.58,
+    transparent: true,
+    opacity: 0.50,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+
+  // Beauty Dish (42 cm / 56 cm + optional diffusion sock)
+  const beautyDishGroup = new THREE.Group();
+  const bdBowl = new THREE.Mesh(t(new THREE.CylinderGeometry(0.5, 0.14, 0.18, 32, 1, true)), dishBackMat);
+  bdBowl.rotation.x = Math.PI / 2;
+  bdBowl.position.set(0, 0, 0.10);
+  const bdInner = new THREE.Mesh(t(new THREE.CircleGeometry(0.47, 32)), softboxBaffleMat);
+  bdInner.position.set(0, 0, 0.08);
+  const bdRim = new THREE.Mesh(t(new THREE.TorusGeometry(0.5, 0.012, 10, 32)), anodized);
+  bdRim.position.set(0, 0, 0.19);
+  const bdCap = new THREE.Mesh(t(new THREE.CylinderGeometry(0.11, 0.11, 0.018, 24)), anodized);
+  bdCap.rotation.x = Math.PI / 2;
+  bdCap.position.set(0, 0, 0.155);
+  const bdSock = new THREE.Mesh(t(new THREE.CircleGeometry(0.495, 32)), dishSockMat);
+  bdSock.position.set(0, 0, 0.195);
+  bdSock.visible = false;
+  beautyDishGroup.add(bdBowl, bdInner, bdRim, bdCap, bdSock);
+  beautyDishGroup.visible = false;
+
+  // Vertical Stripbox / Kino Flo 4-Bank (0.30 × 1.20 m)
+  const stripboxGroup = new THREE.Group();
+  const sbFront = new THREE.Mesh(t(new THREE.PlaneGeometry(0.30, 1.20)), softboxBaffleMat);
+  sbFront.position.set(0, 0, 0.24);
+  const sbBack = new THREE.Mesh(t(new THREE.BoxGeometry(0.30, 1.20, 0.18)), fabricMat);
+  sbBack.position.set(0, 0, 0.14);
+  const sbRimL = new THREE.Mesh(t(new THREE.BoxGeometry(0.014, 1.22, 0.022)), anodized);
+  sbRimL.position.set(-0.152, 0, 0.238);
+  const sbRimR = new THREE.Mesh(t(new THREE.BoxGeometry(0.014, 1.22, 0.022)), anodized);
+  sbRimR.position.set(0.152, 0, 0.238);
+  const sbRimT = new THREE.Mesh(t(new THREE.BoxGeometry(0.318, 0.014, 0.022)), anodized);
+  sbRimT.position.set(0, 0.602, 0.238);
+  const sbRimB = new THREE.Mesh(t(new THREE.BoxGeometry(0.318, 0.014, 0.022)), anodized);
+  sbRimB.position.set(0, -0.602, 0.238);
+  stripboxGroup.add(sbBack, sbFront, sbRimL, sbRimR, sbRimT, sbRimB);
+  stripboxGroup.visible = false;
+
+  // Silk Scrim Butterfly Frame (1.65 × 1.65 m)
+  const scrimGroup = new THREE.Group();
+  const scSilk = new THREE.Mesh(t(new THREE.PlaneGeometry(1.65, 1.65)), scrimSilkMat);
+  scSilk.position.set(0, 0, 0.34);
+  scSilk.renderOrder = 2;
+  const scBarH = t(new THREE.BoxGeometry(1.69, 0.022, 0.022));
+  const scBarV = t(new THREE.BoxGeometry(0.022, 1.69, 0.022));
+  const scTop = new THREE.Mesh(scBarH, anodized);
+  scTop.position.set(0, 0.835, 0.34);
+  const scBot = new THREE.Mesh(scBarH, anodized);
+  scBot.position.set(0, -0.835, 0.34);
+  const scLeft = new THREE.Mesh(scBarV, anodized);
+  scLeft.position.set(-0.835, 0, 0.34);
+  const scRight = new THREE.Mesh(scBarV, anodized);
+  scRight.position.set(0.835, 0, 0.34);
+  scrimGroup.add(scSilk, scTop, scBot, scLeft, scRight);
+  scrimGroup.visible = false;
+
+  // Classic Cinema Fresnel Spot (stepped housing + barn doors)
+  const fresnelGroup = new THREE.Group();
+  const frBody = new THREE.Mesh(t(new THREE.CylinderGeometry(0.082, 0.082, 0.18, 24)), matteBlack);
+  frBody.rotation.x = Math.PI / 2;
+  frBody.position.set(0, 0, 0.03);
+  const frBezel = new THREE.Mesh(t(new THREE.TorusGeometry(0.083, 0.008, 10, 28)), anodized);
+  frBezel.position.set(0, 0, 0.118);
+  const frLensRing = new THREE.Mesh(t(new THREE.TorusGeometry(0.056, 0.004, 8, 24)), anodized);
+  frLensRing.position.set(0, 0, 0.123);
+  const frGlass = new THREE.Mesh(t(new THREE.CircleGeometry(0.075, 24)), emitterMat);
+  frGlass.position.set(0, 0, 0.121);
+  const frFlapGeom = t(new THREE.BoxGeometry(0.145, 0.11, 0.005));
+  const frFlaps: Array<[number, number, number, number, number]> = [
+    [0, 0.098, 0.168, -0.45, 0],
+    [0, -0.098, 0.168, 0.45, 0],
+    [0.098, 0, 0.168, 0, 0.45],
+    [-0.098, 0, 0.168, 0, -0.45],
+  ];
+  for (const [fx, fy, fz, rx, ry] of frFlaps) {
+    const flap = new THREE.Mesh(frFlapGeom, matteBlack);
+    flap.position.set(fx, fy, fz);
+    if (rx) flap.rotation.x = rx;
+    if (ry) {
+      flap.rotation.z = Math.PI / 2;
+      flap.rotation.y = ry;
+    }
+    fresnelGroup.add(flap);
+  }
+  fresnelGroup.add(frBody, frBezel, frLensRing, frGlass);
+  fresnelGroup.visible = false;
+
+  // Magnum Hard Parabolic Reflector Bell
+  const magnumGroup = new THREE.Group();
+  const mgBell = new THREE.Mesh(t(new THREE.CylinderGeometry(0.145, 0.052, 0.17, 28, 1, true)), bowlMat);
+  mgBell.rotation.x = Math.PI / 2;
+  mgBell.position.set(0, 0, 0.13);
+  const mgRim = new THREE.Mesh(t(new THREE.TorusGeometry(0.146, 0.006, 10, 28)), anodized);
+  mgRim.position.set(0, 0, 0.215);
+  const mgGlow = new THREE.Mesh(t(new THREE.CircleGeometry(0.115, 24)), emitterMat);
+  mgGlow.position.set(0, 0, 0.11);
+  magnumGroup.add(mgBell, mgRim, mgGlow);
+  magnumGroup.visible = false;
+
   tiltPivot.add(
     headCyl,
     bezel,
@@ -476,6 +605,11 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
     diffuserGroup,
     umbrellaGroup,
     octaboxGroup,
+    beautyDishGroup,
+    stripboxGroup,
+    scrimGroup,
+    fresnelGroup,
+    magnumGroup,
   );
   yawGroup.add(tiltPivot);
   root.add(yawGroup);
@@ -552,10 +686,22 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
     softboxBaffleMat.color.copy(col);
     softboxBaffleMat.emissive.copy(col);
     softboxBaffleMat.emissiveIntensity = active ? 1.15 : 0.0;
+    dishSockMat.color.copy(col);
+    dishSockMat.emissive.copy(col);
+    dishSockMat.emissiveIntensity = active ? 0.95 : 0.0;
+    scrimSilkMat.color.copy(col);
+    scrimSilkMat.emissive.copy(col);
+    scrimSilkMat.emissiveIntensity = active ? 0.85 : 0.0;
 
     const isDiff = mod === 'round-diffuser-60' || mod === 'round-diffuser-80';
-    const isUmb = mod === 'umbrella-shoot-105' || mod === 'umbrella-bounce-105';
-    const isSoft = mod === 'octabox-90' || mod === 'softbox-grid-80';
+    const isUmb =
+      mod === 'umbrella-shoot-105' ||
+      mod === 'umbrella-bounce-105' ||
+      mod === 'umbrella-giant-210';
+    const isSoft =
+      mod === 'octabox-90' || mod === 'softbox-grid-80' || mod === 'octabox-150';
+    const isDish = mod === 'beauty-dish-42' || mod === 'beauty-dish-56-sock';
+    const isScrim = mod === 'scrim-silk-180';
 
     domeMesh.visible = mod === 'ak-r11-dome';
     bounceCard.visible = mod === 'ak-r12-bounce-card';
@@ -573,21 +719,38 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
 
     umbrellaGroup.visible = isUmb;
     if (isUmb) {
-      const s = Math.max(0.65, Math.min(1.05, diameterM));
+      const s = Math.max(0.65, Math.min(1.85, diameterM));
       umbCanopy.scale.set(s, s, s);
     }
 
     octaboxGroup.visible = isSoft;
     eggcrateGroup.visible = mod === 'softbox-grid-80';
     if (isSoft) {
-      const s = Math.max(0.65, Math.min(0.98, diameterM));
+      const s = Math.max(0.65, Math.min(1.45, diameterM));
       octaCone.scale.set(s, s, 1);
       octaRim.scale.set(s, s, 1);
       octaBaffle.scale.set(s, s, 1);
       eggcrateGroup.scale.set(s, s, 1);
     }
 
-    emitterDisc.visible = mod === 'bare' || mod === 'ak-r12-bounce-card' || mod === 'ak-r14-barn-doors' || isDiff;
+    beautyDishGroup.visible = isDish;
+    bdSock.visible = mod === 'beauty-dish-56-sock';
+    if (isDish) {
+      const s = Math.max(0.40, Math.min(0.62, diameterM));
+      beautyDishGroup.scale.set(s, s, 1);
+    }
+
+    stripboxGroup.visible = mod === 'stripbox-30x120';
+    scrimGroup.visible = isScrim;
+    fresnelGroup.visible = mod === 'fresnel-spot';
+    magnumGroup.visible = mod === 'magnum-reflector';
+
+    emitterDisc.visible =
+      mod === 'bare' ||
+      mod === 'ak-r12-bounce-card' ||
+      mod === 'ak-r14-barn-doors' ||
+      isDiff ||
+      isScrim;
   };
 
   const setMount = (mount: MountType, srcPos: THREE.Vector3, visible: boolean) => {
@@ -681,6 +844,10 @@ export function createStrobeRigProp(name: string): StrobeRigProp {
       diffuserMat.dispose();
       umbrellaMat.dispose();
       softboxBaffleMat.dispose();
+      bowlMat.dispose();
+      dishBackMat.dispose();
+      dishSockMat.dispose();
+      scrimSilkMat.dispose();
     },
   };
 }

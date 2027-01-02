@@ -479,7 +479,28 @@ varying float vBustAo;`,
       );
       catchlightUniforms.uColor.value[idx].set(lt.colorHex);
       catchlightUniforms.uAngRad.value[idx] = (lt.apparentAngleDeg * Math.PI) / 180;
-      catchlightUniforms.uShape.value[idx] = lt.bounce ? 2.0 : 0.0;
+      const isRectMod = !lt.bounce && (lt.modifier === 'stripbox-30x120' || lt.modifier === 'scrim-silk-180');
+      if (isRectMod) {
+        const toEye = new THREE.Vector3(
+          -lt.effectivePos.x,
+          headWorldY - lt.effectivePos.y,
+          EYE_Z - lt.effectivePos.z,
+        ).normalize();
+        const right = new THREE.Vector3(0, 1, 0).cross(toEye);
+        if (right.lengthSq() < 1e-4) right.set(1, 0, 0);
+        right.normalize();
+        const winUp = new THREE.Vector3().crossVectors(toEye, right).normalize();
+        catchlightUniforms.uWinRight.value[idx].copy(right);
+        catchlightUniforms.uWinUp.value[idx].copy(winUp);
+        if (lt.modifier === 'stripbox-30x120') {
+          catchlightUniforms.uWinHalf.value[idx].set(0.15, 0.60);
+        } else {
+          catchlightUniforms.uWinHalf.value[idx].set(0.85, 0.85);
+        }
+        catchlightUniforms.uShape.value[idx] = 1.0;
+      } else {
+        catchlightUniforms.uShape.value[idx] = lt.bounce ? 2.0 : 0.0;
+      }
       const rel = Math.min(1.45, Math.max(0.35, Math.pow(2, lt.powerOffsetEv * 0.35)));
       catchlightUniforms.uIntensity.value[idx] = (lt.bounce ? 0.92 : 1.38) * rel;
       if (!hasKey) {

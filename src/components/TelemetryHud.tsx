@@ -1,13 +1,68 @@
 import { useAppState } from '../context/AppStateContext';
 import { useGlossary } from '../context/GlossaryContext';
-import type { SceneEvaluation } from '../types/physics';
+import type { SceneEvaluation, SceneWarning } from '../types/physics';
 
 interface TelemetryHudProps {
   evaluation: SceneEvaluation;
 }
 
+function localizeWarning(w: SceneWarning, locale: 'en' | 'hu'): { title: string; fix?: string } {
+  if (locale !== 'hu') return { title: w.title, fix: w.fix };
+  switch (w.code) {
+    case 'MOUNT_LIMIT':
+      return {
+        title: w.title.replace(/^Mount limit on /, 'Állványmagasság-limit: '),
+        fix: 'Emeld a max. magasságot a Profilban vagy engedd lejjebb a fényt.',
+      };
+    case 'BG_CLOSE':
+      return {
+        title: w.title
+          .replace(/^Background only /, 'A háttér csak ')
+          .replace(/ behind face$/, ' a modell mögött'),
+        fix: 'Távolítsd a modellt a hátsó faltól és vidd közelebb a főfényt.',
+      };
+    case 'WALL_SPILL':
+      return {
+        title: 'Erős falfény / színelszíneződés',
+        fix: 'Vidd közelebb a fényt vagy tegyél fel méhsejtrácsot / fényterelő ajtót.',
+      };
+    case 'WALL_SPILL_MILD':
+      return {
+        title: 'Enyhe falfény / színhatás',
+        fix: w.fix,
+      };
+    case 'UNDERPOWERED':
+      return {
+        title: w.title.replace(/ out of power$/, ' — kevés a teljesítmény'),
+        fix: 'Emelj ISO-t, nyiss rekeszt vagy vidd közelebb a fényt.',
+      };
+    case 'NEAR_LIMIT':
+      return {
+        title: w.title.replace(/ near full power /, ' közel a maximumhoz '),
+        fix: 'Kicsit közelebb vagy +1 Fé ISO-val hosszabb élettartam és gyorsabb töltés.',
+      };
+    case 'STEEP_OVERHEAD':
+      return {
+        title: w.title.replace(/^Steep overhead bounce /, 'Meredek plafon-visszaverés '),
+        fix: 'Told hátrébb a célpontot vagy válts oldalfalra.',
+      };
+    case 'BOUNCE_CLUTTER':
+      return {
+        title: w.title.replace(/^Uneven bounce surface /, 'Egyenetlen visszaverő felület '),
+        fix: 'Válassz sima matt falat vagy közvetlen diffúzort.',
+      };
+    case 'DOME_MYTH':
+      return {
+        title: 'Az AK-R11 búra közvetlenül kicsi marad',
+        fix: '1,2 m fölött inkább fali visszaverés vagy 60 cm diffúzor lágyít.',
+      };
+    default:
+      return { title: w.title, fix: w.fix };
+  }
+}
+
 export function TelemetryHud({ evaluation }: TelemetryHudProps) {
-  const { t } = useAppState();
+  const { locale, t } = useAppState();
   const { openGlossary } = useGlossary();
 
   const pk = evaluation.primaryKey;
@@ -116,14 +171,17 @@ export function TelemetryHud({ evaluation }: TelemetryHudProps) {
 
       {evaluation.warnings.length > 0 ? (
         <div className="border-t border-[#1C1C1E] px-3.5 py-2 text-[12.5px] leading-snug text-[#D1D1D6]">
-          {evaluation.warnings.slice(0, 1).map((w) => (
-            <div key={w.code}>
-              <span className={w.severity === 'warn' ? 'text-[#E06C65]' : 'text-[#D89B58]'}>
-                {w.title}
-              </span>
-              {w.fix ? <span className="text-[#A1A1A6]"> — {w.fix}</span> : null}
-            </div>
-          ))}
+          {evaluation.warnings.slice(0, 1).map((w) => {
+            const loc = localizeWarning(w, locale);
+            return (
+              <div key={w.code}>
+                <span className={w.severity === 'warn' ? 'text-[#E06C65]' : 'text-[#D89B58]'}>
+                  {loc.title}
+                </span>
+                {loc.fix ? <span className="text-[#A1A1A6]"> — {loc.fix}</span> : null}
+              </div>
+            );
+          })}
           {evaluation.warnings.length > 1 ? (
             <span className="font-mono-tech mt-0.5 inline-block text-[11px] text-[#8E8E93]">
               {t.studio.moreWarnings(evaluation.warnings.length - 1)}

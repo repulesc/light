@@ -1,6 +1,7 @@
 import { Check, Plus } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { getSetupText } from '../data/localize';
+import { MASTER_STUDIES } from '../data/setupVariants';
 import type { LightingSetup } from '../types/lighting';
 import type { SceneEvaluation } from '../types/physics';
 
@@ -22,6 +23,7 @@ export function SetupRow({
   const { state, locale, t } = useAppState();
   const txt = getSetupText(setup, locale);
   const compat = evaluation.compatibility;
+  const isStudioRig = MASTER_STUDIES[setup.id]?.defaultRigMode === 'studio';
 
   const showNote = compat.status !== 'ready';
   const noteColor = compat.status === 'conflict' ? 'text-[#E06C65]' : 'text-[#D89B58]';
@@ -61,6 +63,11 @@ export function SetupRow({
           <span className="font-mono-tech shrink-0 rounded-[3px] border border-[#26262A] bg-[#0D0D10] px-1.5 py-[2px] text-[11.5px] leading-none text-[#8E8E93]">
             {t.atlas.lightCount(setup.lightCount)}
           </span>
+          {isStudioRig ? (
+            <span className="font-mono-tech shrink-0 rounded-[3px] border border-[#3A3A3F] bg-[#141418] px-1.5 py-[2px] text-[10.5px] leading-none text-[#C7C7CC]">
+              {t.atlas.studioTag}
+            </span>
+          ) : null}
         </div>
 
         <p className="line-clamp-1 pr-1 text-[13.5px] leading-[1.4] text-[#A1A1A6]">

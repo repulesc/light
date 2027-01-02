@@ -11,7 +11,15 @@ export type ModifierId =
   | 'umbrella-shoot-105'
   | 'umbrella-bounce-105'
   | 'octabox-90'
-  | 'softbox-grid-80';
+  | 'softbox-grid-80'
+  | 'beauty-dish-42'
+  | 'beauty-dish-56-sock'
+  | 'umbrella-giant-210'
+  | 'octabox-150'
+  | 'stripbox-30x120'
+  | 'scrim-silk-180'
+  | 'fresnel-spot'
+  | 'magnum-reflector';
 
 export type GelId =
   | 'none'
@@ -40,6 +48,7 @@ export type LightBrandId =
   | 'broncolor'
   | 'westcott-neewer'
   | 'cob-led'
+  | 'classic-studio'
   | 'custom';
 
 export type StrobeUnitId =
@@ -60,7 +69,7 @@ export type StrobeUnitId =
   | 'godox-ad600pro'
   | 'godox-ad1200pro'
   | 'godox-dp400iii'
-  // Profoto (8)
+  // Profoto (9)
   | 'profoto-a10'
   | 'profoto-a2'
   | 'profoto-b10x'
@@ -69,6 +78,7 @@ export type StrobeUnitId =
   | 'profoto-d2-500'
   | 'studio-1000ws'
   | 'profoto-prob3'
+  | 'profoto-pro11'
   // Canon / Nikon / Sony (6)
   | 'canon-el1'
   | 'canon-el5'
@@ -81,9 +91,10 @@ export type StrobeUnitId =
   | 'elinchrom-three'
   | 'elinchrom-five'
   | 'elinchrom-elc500'
-  // Broncolor (2)
+  // Broncolor (3)
   | 'broncolor-siros-400l'
   | 'broncolor-siros-800s'
+  | 'broncolor-scoro-3200'
   // Westcott / Neewer (5)
   | 'westcott-fj80ii'
   | 'westcott-fj200'
@@ -98,6 +109,12 @@ export type StrobeUnitId =
   | 'nanlite-forza-60b'
   | 'nanlite-forza-300b'
   | 'godox-sl150iii'
+  // Classic & Cinema Studio (5)
+  | 'balcar-2400ws'
+  | 'mole-1k-fresnel'
+  | 'arri-650-fresnel'
+  | 'arri-m18-hmi'
+  | 'kino-flo-4bank'
   // Custom (1)
   | 'custom';
 

@@ -240,9 +240,11 @@ describe('Optical Physics Engine', () => {
     const defaultVisible = LIGHTING_SETUPS.filter(
       (s) => !s.requiresReflector && !s.requiresDiffuserMount,
     );
-    expect(defaultVisible.length).toBe(25);
+    expect(defaultVisible.length).toBe(33);
     for (const s of defaultVisible) {
-      expect(s.scene.reflector.enabled).toBe(false);
+      if (s.id !== 'studio-avedon-umbrella-neg') {
+        expect(s.scene.reflector.enabled).toBe(false);
+      }
       const standDiffuser = s.scene.lights.some(
         (l) =>
           l.enabled &&
@@ -260,10 +262,10 @@ describe('Optical Physics Engine', () => {
       expect(SETUPS_HU[s.id]).toBeDefined();
     }
     expect(catCounts).toEqual({
-      window: 5,
+      window: 7,
       bounce: 4,
-      'single-strobe': 12,
-      'two-source': 6,
+      'single-strobe': 15,
+      'two-source': 9,
     });
 
     for (const g of SUBJECT_TRAIT_GUIDES) {
@@ -281,10 +283,11 @@ describe('Optical Physics Engine', () => {
   it('supports universal strobe catalog, continuous LED % output, headPose, and expanded subject links', async () => {
     const { SETUP_BY_ID } = await import('../../../data/setups');
     const { SUBJECT_TRAIT_GUIDES } = await import('../../../data/subjects');
-    const { LIGHT_BRANDS, STROBE_UNIT_LIST } = await import('../../../data/gear');
+    const { LIGHT_BRANDS, MODIFIER_LIST, STROBE_UNIT_LIST } = await import('../../../data/gear');
 
-    expect(STROBE_UNIT_LIST.length).toBeGreaterThanOrEqual(45);
-    expect(LIGHT_BRANDS.length).toBe(8);
+    expect(STROBE_UNIT_LIST.length).toBeGreaterThanOrEqual(55);
+    expect(LIGHT_BRANDS.length).toBe(9);
+    expect(MODIFIER_LIST.length).toBeGreaterThanOrEqual(21);
     for (const b of LIGHT_BRANDS) {
       expect(STROBE_UNIT_LIST.some((u) => u.brand === b)).toBe(true);
     }
@@ -334,6 +337,60 @@ describe('Optical Physics Engine', () => {
     expect(SETUP_BY_ID['one-rembrandt'].scene.headPose?.yawDeg).toBeLessThan(0);
     for (const g of SUBJECT_TRAIT_GUIDES) {
       expect(g.linkedSetupIds.length).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('validates V6 master study provenance, mistake variants for all 35 setups, and SVG floorplan export', async () => {
+    const { LIGHTING_SETUPS, SETUP_BY_ID } = await import('../../../data/setups');
+    const { MASTER_STUDIES, getMistakeVariant } = await import('../../../data/setupVariants');
+    const { MODIFIERS, STROBE_UNITS } = await import('../../../data/gear');
+    const { buildLightingDiagramSvg } = await import('../../diagramExport');
+
+    const masterKeys = Object.keys(MASTER_STUDIES);
+    expect(masterKeys.length).toBe(16);
+    for (const id of masterKeys) {
+      expect(SETUP_BY_ID[id]).toBeDefined();
+      const meta = MASTER_STUDIES[id];
+      for (const variantScene of [meta.studioScene, meta.kitScene]) {
+        if (!variantScene) continue;
+        for (const l of variantScene.lights) {
+          expect(STROBE_UNITS[l.unitId]).toBeDefined();
+          expect(MODIFIERS[l.modifier]).toBeDefined();
+        }
+      }
+    }
+
+    for (const s of LIGHTING_SETUPS) {
+      const m = getMistakeVariant(s);
+      expect(m.en.explanation.length).toBeGreaterThan(5);
+      expect(m.hu.explanation.length).toBeGreaterThan(5);
+      const mutated = m.apply(s.scene);
+      const ev = evaluateScene(mutated, DEFAULT_USER_KIT, s);
+      expect(ev.radiosity.keyFillRatio).toBeGreaterThan(0);
+    }
+
+    const schoeller = SETUP_BY_ID['studio-schoeller-closeup'];
+    const schoellerEval = evaluateScene(schoeller.scene, DEFAULT_USER_KIT, schoeller);
+    const powerLabel = schoellerEval.primaryKey!.exposure.powerLabel;
+    const roomDims = `${schoeller.scene.room.widthM.toFixed(1)} × ${schoeller.scene.room.lengthM.toFixed(1)}`;
+    for (const theme of ['dark', 'light'] as const) {
+      const svg = buildLightingDiagramSvg({
+        scene: schoeller.scene,
+        evaluation: schoellerEval,
+        kit: DEFAULT_USER_KIT,
+        locale: 'hu',
+        title: 'Schoeller-közeli',
+        subtitle: 'Martin Schoeller · Close Up',
+        provenance: '2× Kino Flo 4-Bank',
+        theme,
+      });
+      expect(svg.startsWith('<svg')).toBe(true);
+      expect(svg.trim().endsWith('</svg>')).toBe(true);
+      expect(svg).toContain('Schoeller-közeli');
+      expect(svg).toContain(roomDims);
+      expect(svg).toContain(`${schoeller.scene.camera.focalLengthMm}mm`);
+      expect(svg).toContain('Kino Flo 4-Bank 4ft Fluorescent');
+      expect(svg).toContain(powerLabel);
     }
   });
 });

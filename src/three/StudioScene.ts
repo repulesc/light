@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { focalLengthToVerticalFovDeg } from '../lib/physics/optics';
+import { getReflectorPosition } from '../lib/physics/radiosity';
 import type { RoomConfig, SceneConfig } from '../types/lighting';
 import type { SceneEvaluation } from '../types/physics';
 import { BUST_BASE_Y, BUST_BASE_Z, createPortraitBust, type HeadAssembly } from './headGeometry';
@@ -84,7 +85,7 @@ export class StudioScene {
     const h = Math.max(1, container.clientHeight);
 
     this.orbitCamera = new THREE.PerspectiveCamera(40, w / h, 0.08, 30);
-    this.orbitCamera.position.set(1.65, 1.7, 2.55);
+    this.orbitCamera.position.set(1.75, 2.05, 3.05);
 
     this.povCamera = new THREE.PerspectiveCamera(32, 1.33, 0.08, 20);
 
@@ -258,10 +259,78 @@ export class StudioScene {
     this.scheduleRender();
   }
 
+  public frameForScene(sceneCfg: SceneConfig, evalRes: SceneEvaluation) {
+    const eyeY = evalRes.eyeHeightM;
+    const target = new THREE.Vector3(0, eyeY + 0.04, 0);
+    const enabledLights = evalRes.lights.filter((l) => l.enabled);
+    const hasHighOrBig = enabledLights.some(
+      (l) => l.sourcePos.y > eyeY + 0.80 || l.effectiveDiameterM >= 1.5,
+    );
+    const radius = hasHighOrBig ? 3.80 : 3.40;
+    const camY = eyeY + (hasHighOrBig ? 1.15 : 0.90);
+
+    const blockers: Array<{ pos: THREE.Vector3; rad: number }> = enabledLights.map((lt) => ({
+      pos: new THREE.Vector3(lt.sourcePos.x, lt.sourcePos.y, lt.sourcePos.z),
+      rad: Math.max(0.24, lt.effectiveDiameterM * 0.42),
+    }));
+    if (sceneCfg.reflector.enabled) {
+      const keyAz = evalRes.primaryKey
+        ? evalRes.primaryKey.effectiveAzimuthDeg
+        : (evalRes.window?.azimuthDeg ?? 0);
+      const rp = getReflectorPosition(sceneCfg.reflector, evalRes.headPos, keyAz);
+      blockers.push({ pos: new THREE.Vector3(rp.x, rp.y, rp.z), rad: 0.52 });
+    }
+
+    const hasOppositePair =
+      enabledLights.length >= 2 &&
+      enabledLights.some((l) => l.sourcePos.x < -0.25) &&
+      enabledLights.some((l) => l.sourcePos.x > 0.25);
+
+    const candidatesDeg = [30, -35, 0, 54, -54];
+    let bestScore = -Infinity;
+    let bestPos = new THREE.Vector3(1.75, camY, 3.05);
+    const seg = new THREE.Vector3();
+    const toB = new THREE.Vector3();
+    const closest = new THREE.Vector3();
+
+    for (const deg of candidatesDeg) {
+      const rad = (deg * Math.PI) / 180;
+      const cand = new THREE.Vector3(Math.sin(rad) * radius, camY, Math.cos(rad) * radius);
+      seg.subVectors(target, cand);
+      const segLenSq = seg.lengthSq();
+      let minClear = 2.0;
+      for (const b of blockers) {
+        toB.subVectors(b.pos, cand);
+        const t = segLenSq > 1e-6 ? toB.dot(seg) / segLenSq : 0;
+        if (t > 0.05 && t < 0.95) {
+          closest.copy(cand).addScaledVector(seg, t);
+          const clear = closest.distanceTo(b.pos) - b.rad;
+          if (clear < minClear) minClear = clear;
+        }
+      }
+      let score = minClear;
+      if (deg === 30) score += 0.08;
+      if (deg === 0 && hasOppositePair) score += 0.10;
+      if (score > bestScore) {
+        bestScore = score;
+        bestPos = cand;
+      }
+    }
+
+    this.orbitCamera.position.copy(bestPos);
+    this.controls.target.copy(target);
+    this.controls.update();
+    this.scheduleRender();
+  }
+
   public resetOrbit() {
+    if (this.lastSceneCfg && this.lastEval) {
+      this.frameForScene(this.lastSceneCfg, this.lastEval);
+      return;
+    }
     const eyeY = this.lastEval?.eyeHeightM ?? 1.15;
-    this.orbitCamera.position.set(1.65, eyeY + 0.55, 2.55);
-    this.controls.target.set(0, eyeY - 0.04, 0);
+    this.orbitCamera.position.set(1.75, eyeY + 0.90, 3.05);
+    this.controls.target.set(0, eyeY + 0.04, 0);
     this.controls.update();
     this.scheduleRender();
   }

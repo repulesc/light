@@ -62,6 +62,11 @@ export interface Translations {
     finicky: string;
     natural: string;
     lightCount: (n: number) => string;
+    provenanceTitle: string;
+    provenanceSource: string;
+    provenanceOriginalRig: string;
+    provenanceHomeAdapt: string;
+    studioTag: string;
   };
   studio: {
     backToAtlas: string;
@@ -184,6 +189,23 @@ export interface Translations {
     poseProfile: string;
     poseYaw: string;
     posePitch: string;
+    idealMode: string;
+    mistakeMode: string;
+    mistakePrefix: string;
+    mistakeBack: string;
+    rigOriginal: string;
+    rigMyKit: string;
+    soloTitle: string;
+    soloActive: (name: string) => string;
+    soloClear: string;
+    diagramBtn: string;
+    diagramMenuBtn: string;
+    diagramTitle: string;
+    diagramThemeDark: string;
+    diagramThemeLight: string;
+    diagramSavePng: string;
+    diagramSaveSvg: string;
+    diagramClose: string;
   };
   subjects: {
     title: string;
@@ -340,6 +362,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       finicky: 'Finicky',
       natural: 'Window',
       lightCount: (n) => (n === 0 ? 'Window' : `${n}-Light`),
+      provenanceTitle: 'Documented Reference',
+      provenanceSource: 'Source',
+      provenanceOriginalRig: 'Documented Rig',
+      provenanceHomeAdapt: 'Home Kit Translation',
+      studioTag: 'Studio',
     },
     studio: {
       backToAtlas: 'Back to Atlas',
@@ -472,6 +499,23 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       poseProfile: 'Profile',
       poseYaw: 'Turn (Yaw)',
       posePitch: 'Tilt (Pitch)',
+      idealMode: 'Ideal',
+      mistakeMode: 'Common Mistake',
+      mistakePrefix: 'Mistake',
+      mistakeBack: 'Back to Ideal',
+      rigOriginal: 'Studio Rig',
+      rigMyKit: 'My Kit',
+      soloTitle: 'Solo — isolate this light',
+      soloActive: (name) => `SOLO: ${name}`,
+      soloClear: 'Show All',
+      diagramBtn: 'Floorplan',
+      diagramMenuBtn: '2D Floorplan',
+      diagramTitle: '2D Lighting Floorplan & Shoot Card',
+      diagramThemeDark: 'Dark OLED',
+      diagramThemeLight: 'Print White',
+      diagramSavePng: 'Save PNG',
+      diagramSaveSvg: 'Save SVG',
+      diagramClose: 'Close',
     },
     subjects: {
       title: 'Subjects',
@@ -556,6 +600,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         broncolor: 'Broncolor',
         'westcott-neewer': 'Westcott / Neewer',
         'cob-led': 'Continuous COB LED',
+        'classic-studio': 'Classic & Cinema Studio',
         custom: 'Custom (Manual)',
       },
     },
@@ -579,7 +624,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     categoryHeadings: {
       window: 'Natural & Window',
       bounce: 'Room Bounce',
-      'single-strobe': 'Single Direct Strobe',
+      'single-strobe': 'Single Direct Light',
       'two-source': 'Two-Source & Mixed',
     },
     bounceLabels: {
@@ -609,6 +654,14 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       'umbrella-bounce-105': '105 cm Refl. Umb.',
       'octabox-90': '90 cm Octabox',
       'softbox-grid-80': '80 cm Gridded Box',
+      'beauty-dish-42': '42 cm Beauty Dish',
+      'beauty-dish-56-sock': '56 cm Beauty Dish + Sock',
+      'umbrella-giant-210': '210 cm Giant Umbrella',
+      'octabox-150': '150 cm Deep Octabox',
+      'stripbox-30x120': '30×120 cm Stripbox / Kino',
+      'scrim-silk-180': '180 cm Silk Scrim',
+      'fresnel-spot': 'Studio Fresnel Spot',
+      'magnum-reflector': 'Magnum Hard Reflector',
     },
     gelLabels: {
       none: 'Clean (5600 K)',
@@ -703,7 +756,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       moderate: 'Közepes',
       finicky: 'Kényes',
       natural: 'Ablak',
-      lightCount: (n) => (n === 0 ? 'Ablak' : `${n} vaku`),
+      lightCount: (n) => (n === 0 ? 'Ablak' : `${n} fény`),
+      provenanceTitle: 'Dokumentált forrás',
+      provenanceSource: 'Forrás',
+      provenanceOriginalRig: 'Eredeti felállás',
+      provenanceHomeAdapt: 'Saját szett fordítás',
+      studioTag: 'Stúdió',
     },
     studio: {
       backToAtlas: 'Vissza az Atlaszhoz',
@@ -726,12 +784,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       moreControls: 'Tovább · Vaku, rögzítés, szűrő',
       lessControls: 'Extra beállítások elrejtése',
       tabKeyA: 'Fő A',
-      tabLightB: 'Vaku B',
+      tabLightB: 'Fény B',
       tabReflector: 'Derítő',
       tabWindow: 'Ablak',
       tabRoom: 'Szoba',
       tabCam: 'Kamera',
-      lightTitle: (id, unitShort) => `${id === 'a' ? 'Főfény A' : 'Vaku B'} · ${unitShort}`,
+      lightTitle: (id, unitShort) => `${id === 'a' ? 'Főfény A' : 'Fény B'} · ${unitShort}`,
       on: 'BE',
       off: 'KI',
       unit: 'Vaku',
@@ -809,7 +867,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       metricSpill: 'Falfény',
       metricBounce: 'Visszaverés',
       metricGlare: 'Csillanás',
-      metricPower: (id) => (id === 'a' ? 'Vaku A' : 'Vaku B'),
+      metricPower: (id) => (id === 'a' ? 'Fény A' : 'Fény B'),
       glareClear: 'TISZTA',
       glareTight: (deg) => `SZŰK ${deg}°`,
       glareHit: 'CSILLAN',
@@ -836,6 +894,23 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       poseProfile: 'Profil',
       poseYaw: 'Elfordítás',
       posePitch: 'Bólintás',
+      idealMode: 'Ideális',
+      mistakeMode: 'Tipikus hiba',
+      mistakePrefix: 'Tipikus hiba',
+      mistakeBack: 'Vissza az ideálisra',
+      rigOriginal: 'Eredeti rig',
+      rigMyKit: 'Saját szett',
+      soloTitle: 'Solo — csak ez a fény',
+      soloActive: (name) => `SOLO: ${name}`,
+      soloClear: 'Mind mutatása',
+      diagramBtn: 'Alaprajz',
+      diagramMenuBtn: 'Alaprajz (2D)',
+      diagramTitle: '2D világítási alaprajz és fotózási kártya',
+      diagramThemeDark: 'Sötét kártya',
+      diagramThemeLight: 'Nyomtatható',
+      diagramSavePng: 'PNG mentése',
+      diagramSaveSvg: 'SVG letöltése',
+      diagramClose: 'Bezárás',
     },
     subjects: {
       title: 'Arcok',
@@ -920,6 +995,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         broncolor: 'Broncolor',
         'westcott-neewer': 'Westcott / Neewer',
         'cob-led': 'Folyamatos COB LED',
+        'classic-studio': 'Klasszikus & filmes stúdió',
         custom: 'Egyedi (kézi)',
       },
     },
@@ -937,13 +1013,13 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     categories: {
       window: 'Ablakfény',
       bounce: 'Visszavert',
-      'single-strobe': 'Egy vaku',
+      'single-strobe': 'Egy fény',
       'two-source': 'Két fény',
     },
     categoryHeadings: {
       window: 'Természetes ablakfény',
       bounce: 'Visszavert szobafény',
-      'single-strobe': 'Egy közvetlen vaku',
+      'single-strobe': 'Egy közvetlen fény',
       'two-source': 'Kétfényes és kevert',
     },
     bounceLabels: {
@@ -973,6 +1049,14 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       'umbrella-bounce-105': '105 cm fényverő',
       'octabox-90': '90 cm octabox',
       'softbox-grid-80': '80 cm rácsos box',
+      'beauty-dish-42': '42 cm Beauty Dish',
+      'beauty-dish-56-sock': '56 cm Beauty Dish + zokni',
+      'umbrella-giant-210': '210 cm óriás esernyő',
+      'octabox-150': '150 cm mély octabox',
+      'stripbox-30x120': '30×120 cm stripbox / Kino',
+      'scrim-silk-180': '180 cm selyemkeret (scrim)',
+      'fresnel-spot': 'Stúdió Fresnel spot',
+      'magnum-reflector': 'Magnum kemény reflektor',
     },
     gelLabels: {
       none: 'Tiszta (5600 K)',

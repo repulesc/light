@@ -5,6 +5,7 @@ import { GEL_LIST, MODIFIER_LIST, STROBE_UNITS } from '../data/gear';
 import { getRoomDisplayName, getSetupText } from '../data/localize';
 import { hexToAlbedo } from '../data/rooms';
 import { SETUP_BY_ID } from '../data/setups';
+import { getMistakeVariant, MASTER_STUDIES } from '../data/setupVariants';
 import { evaluateScene } from '../lib/physics';
 import { StudioScene } from '../three/StudioScene';
 import type {
@@ -12,10 +13,12 @@ import type {
   LightSourceConfig,
   ReflectorPlacement,
   ReflectorType,
+  SceneConfig,
   WallClutter,
   WindowSkyMode,
   WindowWall,
 } from '../types/lighting';
+import { DiagramExportModal } from './DiagramExportModal';
 import { LightUnitPicker } from './LightUnitPicker';
 import { LocaleSwitch } from './LocaleSwitch';
 import { getOrderedStudioSetups, PresetListPanel } from './PresetListPanel';
@@ -73,6 +76,9 @@ function AccordionHeader({
   onToggleEnabled,
   onLabel,
   offLabel,
+  solo,
+  onToggleSolo,
+  soloTitle,
 }: {
   title: string;
   summary: string;
@@ -82,6 +88,9 @@ function AccordionHeader({
   onToggleEnabled?: () => void;
   onLabel?: string;
   offLabel?: string;
+  solo?: boolean;
+  onToggleSolo?: () => void;
+  soloTitle?: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-2 px-4 py-3">
@@ -102,18 +111,36 @@ function AccordionHeader({
       </button>
 
       {typeof enabled === 'boolean' && onToggleEnabled ? (
-        <button
-          type="button"
-          onClick={onToggleEnabled}
-          aria-pressed={enabled}
-          className={`font-mono-tech h-[26px] shrink-0 rounded-full border px-2.5 text-[10.5px] font-medium transition-colors ${
-            enabled
-              ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
-              : 'border-[#2C2C2E] bg-transparent text-[#8E8E93] hover:text-[#A1A1A6]'
-          }`}
-        >
-          {enabled ? onLabel : offLabel}
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {enabled && typeof onToggleSolo === 'function' ? (
+            <button
+              type="button"
+              onClick={onToggleSolo}
+              aria-pressed={Boolean(solo)}
+              title={soloTitle}
+              aria-label={soloTitle}
+              className={`font-mono-tech h-[26px] w-[26px] shrink-0 rounded-full border text-[10.5px] font-semibold transition-colors ${
+                solo
+                  ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
+                  : 'border-[#2C2C2E] bg-transparent text-[#8E8E93] hover:border-[#8E8E93] hover:text-[#F5F5F7]'
+              }`}
+            >
+              S
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onToggleEnabled}
+            aria-pressed={enabled}
+            className={`font-mono-tech h-[26px] shrink-0 rounded-full border px-2.5 text-[10.5px] font-medium transition-colors ${
+              enabled
+                ? 'border-[#F5F5F7] bg-[#F5F5F7] text-[#000000]'
+                : 'border-[#2C2C2E] bg-transparent text-[#8E8E93] hover:text-[#A1A1A6]'
+            }`}
+          >
+            {enabled ? onLabel : offLabel}
+          </button>
+        </div>
       ) : null}
     </div>
   );
@@ -126,8 +153,10 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     t,
     studioScene,
     activeSetupId,
+    activeRigMode,
+    switchRigMode,
     studioSubjectFilter,
-    setStudioScene,
+    setStudioScene: setStudioSceneRaw,
     openSetupInStudio,
     saveCustomPreset,
     updateKit,
@@ -147,6 +176,22 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
   const [presetName, setPresetName] = useState('');
   const [presetNote, setPresetNote] = useState('');
 
+  const [mistakeMode, setMistakeMode] = useState(false);
+  const idealSnapshotRef = useRef<SceneConfig | null>(null);
+  const [soloChannel, setSoloChannel] = useState<'a' | 'b' | 'window' | null>(null);
+  const [diagramOpen, setDiagramOpen] = useState(false);
+
+  const setStudioScene = (
+    updater: SceneConfig | ((prev: SceneConfig) => SceneConfig),
+    setupId?: string | null,
+  ) => {
+    if (mistakeMode) {
+      setMistakeMode(false);
+      idealSnapshotRef.current = null;
+    }
+    setStudioSceneRaw(updater, setupId);
+  };
+
   const [openSections, setOpenSections] = useState<Record<AccordionKey, boolean>>(() => ({
     a: studioScene.lights[0]?.enabled ?? true,
     b: studioScene.lights[1]?.enabled ?? false,
@@ -158,19 +203,24 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
   }));
   const [moreOpen, setMoreOpen] = useState<Record<string, boolean>>({});
 
-  // Sync accordion expansion when switching presets
+  // Sync accordion expansion and reset V6 modes when switching presets or rig mode
   useEffect(() => {
+    setMistakeMode(false);
+    idealSnapshotRef.current = null;
+    setSoloChannel(null);
     setOpenSections((prev) => ({
       a: studioScene.lights[0]?.enabled ?? false,
       b: studioScene.lights[1]?.enabled ?? false,
       window: studioScene.window.enabled,
-      reflector: studioScene.reflector.enabled && state.kit.hasReflectorBoard,
+      reflector:
+        studioScene.reflector.enabled &&
+        (state.kit.hasReflectorBoard || activeRigMode === 'studio'),
       pose: prev.pose,
       room: false,
       camera: false,
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSetupId]);
+  }, [activeSetupId, activeRigMode]);
 
   const toggleSection = (key: AccordionKey) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -191,7 +241,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (pickerOpen || saveOpen) return;
+      if (pickerOpen || saveOpen || diagramOpen) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowLeft') {
@@ -207,10 +257,72 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
   });
 
   const setupRef = activeSetupId ? SETUP_BY_ID[activeSetupId] : undefined;
-  const evaluation = useMemo(
-    () => evaluateScene(studioScene, state.kit, setupRef),
-    [studioScene, state.kit, setupRef],
+  const activeMaster = activeSetupId ? MASTER_STUDIES[activeSetupId] : undefined;
+  const activeMistake = useMemo(
+    () => (setupRef ? getMistakeVariant(setupRef) : null),
+    [setupRef],
   );
+
+  const activeEmitterCount =
+    studioScene.lights.filter((l) => l.enabled).length + (studioScene.window.enabled ? 1 : 0);
+
+  const soloIsValid =
+    soloChannel !== null &&
+    (soloChannel === 'window'
+      ? studioScene.window.enabled
+      : Boolean(studioScene.lights.find((l) => l.id === soloChannel)?.enabled));
+
+  const effectiveScene = useMemo<SceneConfig>(() => {
+    if (!soloIsValid || !soloChannel) return studioScene;
+    return {
+      ...studioScene,
+      lights: studioScene.lights.map((l) => ({
+        ...l,
+        enabled: soloChannel !== 'window' && l.id === soloChannel,
+      })),
+      window: {
+        ...studioScene.window,
+        enabled: soloChannel === 'window',
+      },
+    };
+  }, [studioScene, soloChannel, soloIsValid]);
+
+  const evaluation = useMemo(
+    () => evaluateScene(effectiveScene, state.kit, setupRef),
+    [effectiveScene, state.kit, setupRef],
+  );
+
+  const idealEval = useMemo(
+    () =>
+      mistakeMode && idealSnapshotRef.current
+        ? evaluateScene(idealSnapshotRef.current, state.kit, setupRef)
+        : null,
+    [mistakeMode, state.kit, setupRef],
+  );
+
+  const toggleMistake = (next: boolean) => {
+    if (next && !mistakeMode && activeMistake) {
+      idealSnapshotRef.current = {
+        ...studioScene,
+        lights: studioScene.lights.map((l) => ({ ...l })),
+        reflector: { ...studioScene.reflector },
+        window: { ...studioScene.window },
+        room: { ...studioScene.room },
+        camera: { ...studioScene.camera },
+        headPose: studioScene.headPose ? { ...studioScene.headPose } : undefined,
+      };
+      setSoloChannel(null);
+      setStudioSceneRaw(activeMistake.apply(studioScene));
+      setMistakeMode(true);
+    } else if (!next && mistakeMode && idealSnapshotRef.current) {
+      const snap = idealSnapshotRef.current;
+      idealSnapshotRef.current = null;
+      setMistakeMode(false);
+      setStudioSceneRaw(snap);
+    }
+  };
+
+  const lastFramedKeyRef = useRef<string>('');
 
   useEffect(() => {
     const el = canvasWrapRef.current;
@@ -218,7 +330,9 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     const isMobile = window.innerWidth < 768 || navigator.maxTouchPoints > 2;
     const studio = new StudioScene({ container: el, isMobile });
     sceneRef.current = studio;
-    studio.setState(studioScene, evaluation, { viewMode, showOverlays, showPip });
+    studio.setState(effectiveScene, evaluation, { viewMode, showOverlays, showPip });
+    studio.frameForScene(effectiveScene, evaluation);
+    lastFramedKeyRef.current = `${activeSetupId ?? 'custom'}:${activeRigMode}`;
 
     return () => {
       studio.dispose();
@@ -228,14 +342,22 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
   }, []);
 
   useEffect(() => {
-    sceneRef.current?.setState(studioScene, evaluation, {
+    sceneRef.current?.setState(effectiveScene, evaluation, {
       viewMode,
       showOverlays,
       showPip,
     });
-  }, [studioScene, evaluation, viewMode, showOverlays, showPip]);
+    const frameKey = `${activeSetupId ?? 'custom'}:${activeRigMode}`;
+    if (frameKey !== lastFramedKeyRef.current) {
+      lastFramedKeyRef.current = frameKey;
+      sceneRef.current?.frameForScene(effectiveScene, evaluation);
+    }
+  }, [effectiveScene, evaluation, viewMode, showOverlays, showPip, activeSetupId, activeRigMode]);
 
   const updateLight = (id: string, patch: Partial<LightSourceConfig>) => {
+    if (patch.enabled === false && soloChannel === id) {
+      setSoloChannel(null);
+    }
     setStudioScene((prev) => ({
       ...prev,
       lights: prev.lights.map((l) => (l.id === id ? { ...l, ...patch } : l)),
@@ -247,9 +369,15 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
     const ev = evaluation.lights.find((l) => l.lightId === light.id) ?? null;
     const isOpen = openSections[key];
     const extraOpen = Boolean(moreOpen[light.id]);
-    const summary = light.enabled && ev
-      ? `${t.softnessLabels[ev.softnessBand]} ${Math.round(ev.apparentAngleDeg)}° · ${t.modifierLabels[light.modifier]} · ${ev.exposure.powerLabel}`
-      : t.studio.off;
+    const summary = !light.enabled
+      ? t.studio.off
+      : soloIsValid && soloChannel !== light.id
+        ? locale === 'hu'
+          ? 'Némítva (Solo)'
+          : 'Muted (Solo)'
+        : ev
+          ? `${t.softnessLabels[ev.softnessBand]} ${Math.round(ev.apparentAngleDeg)}° · ${t.modifierLabels[light.modifier]} · ${ev.exposure.powerLabel}`
+          : t.studio.off;
 
     const unitDisplay =
       light.unitId === 'custom' && state.kit.customLight?.name.trim()
@@ -271,6 +399,14 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
           }}
           onLabel={t.studio.on}
           offLabel={t.studio.off}
+          solo={soloChannel === light.id && soloIsValid}
+          onToggleSolo={
+            activeEmitterCount >= 2 && (light.id === 'a' || light.id === 'b')
+              ? () =>
+                  setSoloChannel((c) => (c === light.id ? null : (light.id as 'a' | 'b')))
+              : undefined
+          }
+          soloTitle={t.studio.soloTitle}
         />
 
         {isOpen ? (
@@ -504,9 +640,13 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
 
   const presetLabel = setupRef ? getSetupText(setupRef, locale).name : t.studio.customScene;
 
-  const winSummary = studioScene.window.enabled
-    ? `${studioScene.window.wall === 'left' ? t.studio.wallLeft : studioScene.window.wall === 'right' ? t.studio.wallRight : studioScene.window.wall === 'front' ? t.studio.wallFront : t.studio.wallBack} · ${studioScene.window.widthM.toFixed(1)} m`
-    : t.studio.off;
+  const winSummary = !studioScene.window.enabled
+    ? t.studio.off
+    : soloIsValid && soloChannel !== 'window'
+      ? locale === 'hu'
+        ? 'Némítva (Solo)'
+        : 'Muted (Solo)'
+      : `${studioScene.window.wall === 'left' ? t.studio.wallLeft : studioScene.window.wall === 'right' ? t.studio.wallRight : studioScene.window.wall === 'front' ? t.studio.wallFront : t.studio.wallBack} · ${studioScene.window.widthM.toFixed(1)} m`;
 
   const roomSummary = `${getRoomDisplayName(studioScene.room, locale)} · ${studioScene.room.heightM.toFixed(1)} m`;
   const camSummary = `${studioScene.camera.focalLengthMm} mm · f/${studioScene.camera.aperture.toFixed(1).replace('.0', '')} · ISO ${studioScene.camera.iso}`;
@@ -577,6 +717,14 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <button
               type="button"
+              onClick={() => setDiagramOpen(true)}
+              className="hidden shrink-0 items-center whitespace-nowrap text-[12px] font-medium text-[#A1A1A6] transition-colors hover:text-[#F5F5F7] sm:inline-flex"
+            >
+              {t.studio.diagramBtn}
+            </button>
+            <span className="hidden h-3 w-px bg-[#2C2C2E] sm:block" aria-hidden="true" />
+            <button
+              type="button"
               onClick={() => {
                 setPresetName(`${presetLabel} (${t.studio.modSuffix})`);
                 setPresetNote('');
@@ -642,7 +790,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             ) : null}
           </div>
 
-          {/* Top-right single "..." View popover (Guides & Reset Orbit only) */}
+          {/* Top-right single "..." View popover (Guides, 2D Floorplan & Reset Orbit) */}
           <div className="absolute right-3 top-3">
             <button
               type="button"
@@ -659,7 +807,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             {viewMenuOpen ? (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="mt-1.5 w-44 divide-y divide-[#1C1C1E] overflow-hidden rounded-[10px] border border-[#2C2C2E] bg-[#0A0A0C]/95 text-[13px] shadow-2xl backdrop-blur-md"
+                className="mt-1.5 w-48 divide-y divide-[#1C1C1E] overflow-hidden rounded-[10px] border border-[#2C2C2E] bg-[#0A0A0C]/95 text-[13px] shadow-2xl backdrop-blur-md"
               >
                 <button
                   type="button"
@@ -678,6 +826,16 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                 <button
                   type="button"
                   onClick={() => {
+                    setDiagramOpen(true);
+                    setViewMenuOpen(false);
+                  }}
+                  className="flex w-full items-center px-3.5 py-2.5 text-left text-[#F5F5F7] hover:bg-[#141418]"
+                >
+                  {t.studio.diagramMenuBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     setViewMode('room');
                     sceneRef.current?.resetOrbit();
                     setViewMenuOpen(false);
@@ -688,6 +846,155 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
                 </button>
               </div>
             ) : null}
+          </div>
+
+          {/* Bottom-left floating V6 stage controls: Solo badge, Mistake delta caption, A/B & Rig pills */}
+          <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-24px)] flex-col items-start gap-1.5 lg:max-w-[calc(100%-248px)]">
+            {soloIsValid && soloChannel ? (
+              <button
+                type="button"
+                onClick={() => setSoloChannel(null)}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/80 px-2.5 py-1 font-mono-tech text-[11px] font-medium text-[#F5F5F7] backdrop-blur-md transition-colors hover:border-white/50"
+              >
+                <span>
+                  {t.studio.soloActive(
+                    soloChannel === 'window'
+                      ? t.studio.windowTitle
+                      : soloChannel === 'a'
+                        ? locale === 'hu'
+                          ? 'Főfény A'
+                          : 'Key A'
+                        : locale === 'hu'
+                          ? 'Fény B'
+                          : 'Light B',
+                  )}
+                </span>
+                <span className="text-[#8E8E93]" aria-hidden="true">
+                  ×
+                </span>
+              </button>
+            ) : null}
+
+            {mistakeMode && activeMistake && idealEval
+              ? (() => {
+                  const idealAngle = idealEval.primaryKey
+                    ? idealEval.primaryKey.apparentAngleDeg
+                    : (idealEval.window?.apparentAngleDeg ?? 0);
+                  const curAngle = evaluation.primaryKey
+                    ? evaluation.primaryKey.apparentAngleDeg
+                    : (evaluation.window?.apparentAngleDeg ?? 0);
+                  const fmtEv = (v: number) =>
+                    v >= 0 ? `−${v.toFixed(1)}` : `+${Math.abs(v).toFixed(1)}`;
+                  const deltas: string[] = [];
+                  if (Math.abs(curAngle - idealAngle) >= 1) {
+                    deltas.push(`${Math.round(idealAngle)}° → ${Math.round(curAngle)}°`);
+                  }
+                  if (
+                    idealEval.radiosity.keyFillRatioLabel !==
+                    evaluation.radiosity.keyFillRatioLabel
+                  ) {
+                    deltas.push(
+                      `${idealEval.radiosity.keyFillRatioLabel} → ${evaluation.radiosity.keyFillRatioLabel}`,
+                    );
+                  }
+                  if (
+                    Math.abs(evaluation.backgroundFalloffEv - idealEval.backgroundFalloffEv) >= 0.2
+                  ) {
+                    deltas.push(
+                      `${fmtEv(idealEval.backgroundFalloffEv)} → ${fmtEv(evaluation.backgroundFalloffEv)} EV`,
+                    );
+                  }
+                  const mText = locale === 'hu' ? activeMistake.hu : activeMistake.en;
+                  return (
+                    <div className="pointer-events-auto rounded-[10px] border border-[#E09F5A]/45 bg-[#0A0A0C]/88 px-3 py-2 text-[12px] leading-snug backdrop-blur-md">
+                      <div className="text-[#F5F5F7]">
+                        <span className="font-semibold text-[#E09F5A]">
+                          {t.studio.mistakePrefix}:{' '}
+                        </span>
+                        <span className="text-[#D1D1D6]">{mText.explanation}</span>
+                      </div>
+                      {deltas.length > 0 ? (
+                        <div className="mt-1 flex flex-wrap gap-1.5 font-mono-tech text-[10.5px] text-[#E09F5A]">
+                          {deltas.map((d) => (
+                            <span
+                              key={d}
+                              className="rounded border border-[#E09F5A]/25 bg-[#E09F5A]/10 px-1.5 py-0.5"
+                            >
+                              {d}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })()
+              : null}
+
+            <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+              {setupRef ? (
+                <div className="flex rounded-full border border-white/15 bg-black/75 p-0.5 text-[11.5px] backdrop-blur-md">
+                  <button
+                    type="button"
+                    onClick={() => toggleMistake(false)}
+                    className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+                      !mistakeMode
+                        ? 'bg-[#F5F5F7] text-[#000000]'
+                        : 'text-[#D1D1D6] hover:text-white'
+                    }`}
+                  >
+                    {t.studio.idealMode}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleMistake(true)}
+                    className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+                      mistakeMode
+                        ? 'bg-[#E09F5A] text-[#000000]'
+                        : 'text-[#D1D1D6] hover:text-white'
+                    }`}
+                  >
+                    {t.studio.mistakeMode}
+                  </button>
+                </div>
+              ) : null}
+
+              {activeMaster && (activeMaster.studioScene || activeMaster.kitScene) ? (
+                <div className="flex rounded-full border border-white/15 bg-black/75 p-0.5 text-[11.5px] backdrop-blur-md">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMistakeMode(false);
+                      idealSnapshotRef.current = null;
+                      setSoloChannel(null);
+                      switchRigMode('studio');
+                    }}
+                    className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+                      activeRigMode === 'studio'
+                        ? 'bg-[#F5F5F7] text-[#000000]'
+                        : 'text-[#D1D1D6] hover:text-white'
+                    }`}
+                  >
+                    {t.studio.rigOriginal}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMistakeMode(false);
+                      idealSnapshotRef.current = null;
+                      setSoloChannel(null);
+                      switchRigMode('kit');
+                    }}
+                    className={`rounded-full px-2.5 py-1 font-medium whitespace-nowrap transition-colors ${
+                      activeRigMode === 'kit'
+                        ? 'bg-[#F5F5F7] text-[#000000]'
+                        : 'text-[#D1D1D6] hover:text-white'
+                    }`}
+                  >
+                    {t.studio.rigMyKit}
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           {viewMode === 'room' && showPip ? (
@@ -708,7 +1015,12 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             activeSetupId={activeSetupId}
             myGearOnly={myGearOnly}
             onToggleMyGear={() => setMyGearOnly((v) => !v)}
-            onSelect={(id) => openSetupInStudio(id, false)}
+            onSelect={(id) => {
+              setMistakeMode(false);
+              idealSnapshotRef.current = null;
+              setSoloChannel(null);
+              openSetupInStudio(id, false);
+            }}
             scrollTrigger={scrollTrigger}
           />
         </div>
@@ -727,6 +1039,7 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             enabled={studioScene.window.enabled}
             onToggleEnabled={() => {
               const next = !studioScene.window.enabled;
+              if (!next && soloChannel === 'window') setSoloChannel(null);
               setStudioScene((prev) => ({
                 ...prev,
                 window: { ...prev.window, enabled: next },
@@ -735,6 +1048,13 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             }}
             onLabel={t.studio.on}
             offLabel={t.studio.off}
+            solo={soloChannel === 'window' && soloIsValid}
+            onToggleSolo={
+              activeEmitterCount >= 2
+                ? () => setSoloChannel((c) => (c === 'window' ? null : 'window'))
+                : undefined
+            }
+            soloTitle={t.studio.soloTitle}
           />
           {openSections.window ? (
             <div className="space-y-3.5 px-4 pb-4 pt-0.5">
@@ -833,8 +1153,8 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
           ) : null}
         </section>
 
-        {/* Optional Reflector (only shown if enabled in Profile) */}
-        {state.kit.hasReflectorBoard ? (
+        {/* Optional Reflector / Negative Fill (shown if owned in Profile or active in current scene) */}
+        {state.kit.hasReflectorBoard || studioScene.reflector.enabled ? (
           <section>
             <AccordionHeader
               title={t.studio.reflTitle}
@@ -1221,6 +1541,9 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
           myGearOnly={myGearOnly}
           onToggleMyGear={() => setMyGearOnly((v) => !v)}
           onSelect={(id) => {
+            setMistakeMode(false);
+            idealSnapshotRef.current = null;
+            setSoloChannel(null);
             openSetupInStudio(id, false);
             setPickerOpen(false);
           }}
@@ -1276,6 +1599,26 @@ export function StudioView({ onBackToAtlas }: StudioViewProps) {
             </div>
           </div>
         </div>
+      ) : null}
+
+      {diagramOpen ? (
+        <DiagramExportModal
+          scene={effectiveScene}
+          evaluation={evaluation}
+          title={presetLabel}
+          subtitle={
+            activeMaster
+              ? `${activeMaster.creator} · ${(locale === 'hu' ? activeMaster.hu : activeMaster.en).work}`
+              : undefined
+          }
+          provenance={
+            activeMaster
+              ? (locale === 'hu' ? activeMaster.hu : activeMaster.en).originalRig
+              : undefined
+          }
+          slug={activeSetupId ?? 'custom'}
+          onClose={() => setDiagramOpen(false)}
+        />
       ) : null}
     </main>
   );

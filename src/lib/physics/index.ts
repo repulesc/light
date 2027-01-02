@@ -1,4 +1,4 @@
-import { GELS, MODIFIERS } from '../../data/gear';
+import { GELS, MODIFIERS, STROBE_UNITS } from '../../data/gear';
 import type { LightingSetup, SceneConfig, Vec3 } from '../../types/lighting';
 import type {
   LightTelemetry,
@@ -99,9 +99,15 @@ export function evaluateScene(scene: SceneConfig, kit: UserKit, setupRef?: Light
     const mountCheck = checkMountReach(l, sourcePos, scene.room, kit);
     const exposure = computeExposure(l, directDist, bounce, scene.camera, kit.customLight);
 
+    const unitShort =
+      l.unitId === 'custom' && kit.customLight?.name.trim()
+        ? kit.customLight.name.trim()
+        : (STROBE_UNITS[l.unitId]?.shortName ?? l.label);
+    const displayLabel = `${l.id === 'a' ? 'A' : 'B'} (${unitShort})`;
+
     return {
       lightId: l.id,
-      label: l.label,
+      label: displayLabel,
       role: l.role,
       enabled: l.enabled,
       sourcePos,

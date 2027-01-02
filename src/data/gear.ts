@@ -29,6 +29,7 @@ export const LIGHT_BRANDS: LightBrandId[] = [
   'broncolor',
   'westcott-neewer',
   'cob-led',
+  'classic-studio',
   'custom',
 ];
 
@@ -468,6 +469,24 @@ export const STROBE_UNITS: Record<StrobeUnitId, StrobeUnitSpec> = {
     weightG: 4000,
     note: 'Rugged 750 Ws battery monolight built for editorial location work with 11-stop dynamic range.',
   },
+  'profoto-pro11': {
+    id: 'profoto-pro11',
+    brand: 'profoto',
+    category: 'monolight',
+    name: 'Profoto Pro-11 (2400 Ws Pack)',
+    shortName: 'Pro-11 2400',
+    wattSeconds: 2400,
+    guideNumber50m: 170,
+    minPowerFraction: 1 / 1024,
+    minPowerLabel: '1/1024',
+    zoomRangeMm: [24, 70],
+    hasHss: true,
+    hasMagneticAkR1Mount: false,
+    mountSystem: 'Profoto',
+    recycleSec: 0.7,
+    weightG: 13200,
+    note: 'Flagship 2400 Ws studio generator pack for giant umbrellas, scrims, and f/11–f/22 fashion/editorial work.',
+  },
 
   // ── Canon / Nikon / Sony (6) ──
   'canon-el1': {
@@ -690,6 +709,24 @@ export const STROBE_UNITS: Record<StrobeUnitId, StrobeUnitSpec> = {
     weightG: 3600,
     note: 'High-speed AC studio monolight (800 Ws) renowned for ultra-consistent color and parabolic optics.',
   },
+  'broncolor-scoro-3200': {
+    id: 'broncolor-scoro-3200',
+    brand: 'broncolor',
+    category: 'monolight',
+    name: 'Broncolor Scoro 3200 S (Pack)',
+    shortName: 'Scoro 3200',
+    wattSeconds: 3200,
+    guideNumber50m: 195,
+    minPowerFraction: 1 / 1024,
+    minPowerLabel: '1/1024',
+    zoomRangeMm: [24, 70],
+    hasHss: false,
+    hasMagneticAkR1Mount: false,
+    mountSystem: 'Broncolor Pulso',
+    recycleSec: 1.0,
+    weightG: 11200,
+    note: 'Reference 3200 Ws studio generator pack with ultra-short flash durations and surgical color constancy.',
+  },
 
   // ── Westcott / Neewer (5) ──
   'westcott-fj80ii': {
@@ -911,6 +948,98 @@ export const STROBE_UNITS: Record<StrobeUnitId, StrobeUnitSpec> = {
     note: 'Quiet AC 5600 K studio video light (~GN 12 eq. @ 1/125s, ISO 100).',
   },
 
+  // ── Classic & Cinema Studio (5) ──
+  'balcar-2400ws': {
+    id: 'balcar-2400ws',
+    brand: 'classic-studio',
+    category: 'monolight',
+    name: 'Balcar / Speedotron 2400 Ws Pack',
+    shortName: 'Balcar 2400',
+    wattSeconds: 2400,
+    guideNumber50m: 165,
+    minPowerFraction: 1 / 64,
+    minPowerLabel: '1/64',
+    zoomRangeMm: [24, 70],
+    hasHss: false,
+    hasMagneticAkR1Mount: false,
+    mountSystem: 'Balcar / Umbrella',
+    recycleSec: 1.8,
+    weightG: 12000,
+    note: 'Classic 1970s–90s editorial generator pack (Avedon / Penn era) built for giant white umbrellas.',
+  },
+  'mole-1k-fresnel': {
+    id: 'mole-1k-fresnel',
+    brand: 'classic-studio',
+    category: 'led',
+    name: 'Mole-Richardson 1K Baby Solarspot',
+    shortName: 'Mole 1K',
+    wattSeconds: 0,
+    guideNumber50m: 14,
+    minPowerFraction: 1 / 100,
+    minPowerLabel: '1%',
+    zoomRangeMm: [28, 28],
+    hasHss: false,
+    hasMagneticAkR1Mount: false,
+    mountSystem: 'Classic 6" Fresnel (3200 K)',
+    recycleSec: 0,
+    weightG: 4900,
+    note: 'Iconic Hollywood 1000 W tungsten Fresnel (Hurrell / Karsh era). Continuous % output with crisp shadow edges.',
+  },
+  'arri-650-fresnel': {
+    id: 'arri-650-fresnel',
+    brand: 'classic-studio',
+    category: 'led',
+    name: 'ARRI 650W Tungsten Fresnel',
+    shortName: 'ARRI 650W',
+    wattSeconds: 0,
+    guideNumber50m: 11,
+    minPowerFraction: 1 / 100,
+    minPowerLabel: '1%',
+    zoomRangeMm: [28, 28],
+    hasHss: false,
+    hasMagneticAkR1Mount: false,
+    mountSystem: 'ARRI Fresnel (3200 K)',
+    recycleSec: 0,
+    weightG: 3000,
+    note: 'Compact cinema tungsten Fresnel ideal for delicate hair/rim accents and vintage chiaroscuro portraits.',
+  },
+  'arri-m18-hmi': {
+    id: 'arri-m18-hmi',
+    brand: 'classic-studio',
+    category: 'led',
+    name: 'ARRI M18 1.8K HMI Fresnel',
+    shortName: 'ARRI M18',
+    wattSeconds: 0,
+    guideNumber50m: 32,
+    minPowerFraction: 1 / 100,
+    minPowerLabel: '1%',
+    zoomRangeMm: [28, 28],
+    hasHss: false,
+    hasMagneticAkR1Mount: false,
+    mountSystem: 'HMI Daylight Fresnel (5600 K)',
+    recycleSec: 0,
+    weightG: 10100,
+    note: 'High-output daylight HMI cinema lamp (Lindbergh / fashion era). Matches V1 Mid power continuously at 1/125 s.',
+  },
+  'kino-flo-4bank': {
+    id: 'kino-flo-4bank',
+    brand: 'classic-studio',
+    category: 'led',
+    name: 'Kino Flo 4-Bank 4ft Fluorescent',
+    shortName: 'Kino 4-Bank',
+    wattSeconds: 0,
+    guideNumber50m: 13,
+    minPowerFraction: 1 / 100,
+    minPowerLabel: '1%',
+    zoomRangeMm: [28, 28],
+    hasHss: false,
+    hasMagneticAkR1Mount: false,
+    mountSystem: '4ft Vertical Bank (5600 K)',
+    recycleSec: 0,
+    weightG: 4800,
+    note: 'Signature tall vertical soft bank (Martin Schoeller Close Up). Creates long bar-shaped corneal catchlights.',
+  },
+
   // ── Custom Manual Entry (1) ──
   custom: {
     id: 'custom',
@@ -946,7 +1075,23 @@ export interface ModifierSpec {
   beamHalfAngleDeg?: number;
   isAkR1?: boolean;
   /** Physical silhouette category for 3D rendering. */
-  shape: 'bare' | 'dome' | 'card' | 'plate' | 'barn-doors' | 'grid' | 'snoot' | 'round-panel' | 'umbrella' | 'octabox' | 'softbox-grid';
+  shape:
+    | 'bare'
+    | 'dome'
+    | 'card'
+    | 'plate'
+    | 'barn-doors'
+    | 'grid'
+    | 'snoot'
+    | 'round-panel'
+    | 'umbrella'
+    | 'octabox'
+    | 'softbox-grid'
+    | 'beauty-dish'
+    | 'stripbox'
+    | 'scrim'
+    | 'fresnel'
+    | 'magnum';
   description: string;
 }
 
@@ -1097,6 +1242,94 @@ export const MODIFIERS: Record<ModifierId, ModifierSpec> = {
     beamHalfAngleDeg: 24,
     shape: 'softbox-grid',
     description: 'Soft facial transitions paired with tight directional control — ideal for isolating a subject in a small or bright room.',
+  },
+  'beauty-dish-42': {
+    id: 'beauty-dish-42',
+    name: '42 cm Beauty Dish',
+    shortName: '42cm Dish',
+    diameterM: 0.42,
+    lightLossEv: 0.8,
+    spillFactor: 0.36,
+    beamHalfAngleDeg: 34,
+    shape: 'beauty-dish',
+    description: 'Iconic crisp-yet-wrapping metallic reflector bowl with center deflector (Platon). High micro-contrast and round catchlight.',
+  },
+  'beauty-dish-56-sock': {
+    id: 'beauty-dish-56-sock',
+    name: '56 cm Beauty Dish + Diffusion Sock',
+    shortName: '56cm Dish+Sock',
+    diameterM: 0.56,
+    lightLossEv: 1.3,
+    spillFactor: 0.48,
+    beamHalfAngleDeg: 42,
+    shape: 'beauty-dish',
+    description: 'Larger portrait dish with translucent front sock smoothing specular highlights while retaining falloff punch.',
+  },
+  'umbrella-giant-210': {
+    id: 'umbrella-giant-210',
+    name: '210 cm Giant Studio Umbrella',
+    shortName: '210cm Giant',
+    diameterM: 2.0,
+    lightLossEv: 1.4,
+    spillFactor: 0.82,
+    beamHalfAngleDeg: 62,
+    shape: 'umbrella',
+    description: 'Massive parabolic white studio umbrella (Avedon NY studio). Broad, wrap-around coverage needing negative fill flags for bite.',
+  },
+  'octabox-150': {
+    id: 'octabox-150',
+    name: '150 cm Deep Octabox',
+    shortName: '150cm Octa',
+    diameterM: 1.5,
+    lightLossEv: 1.8,
+    spillFactor: 0.56,
+    beamHalfAngleDeg: 46,
+    shape: 'octabox',
+    description: 'Giant double-diffused studio octa (Roversi / Heisler) delivering painterly skin gradients and large circular catchlights.',
+  },
+  'stripbox-30x120': {
+    id: 'stripbox-30x120',
+    name: '30×120 cm Stripbox / Kino Bank',
+    shortName: 'Strip 30×120',
+    diameterM: 0.72,
+    lightLossEv: 1.7,
+    spillFactor: 0.28,
+    beamHalfAngleDeg: 26,
+    shape: 'stripbox',
+    description: 'Tall narrow vertical bank (Schoeller Close Up). Casts distinctive bar-shaped catchlights and crisp cheek edges.',
+  },
+  'scrim-silk-180': {
+    id: 'scrim-silk-180',
+    name: '180 cm Silk Scrim Frame',
+    shortName: '180cm Scrim',
+    diameterM: 1.8,
+    lightLossEv: 1.7,
+    spillFactor: 0.75,
+    beamHalfAngleDeg: 58,
+    shape: 'scrim',
+    description: 'Architectural butterfly diffusion silk mimicking a large north-facing studio window when lit from behind.',
+  },
+  'fresnel-spot': {
+    id: 'fresnel-spot',
+    name: 'Studio Fresnel Spot + Barn Doors',
+    shortName: 'Fresnel Spot',
+    diameterM: 0.18,
+    lightLossEv: 0.4,
+    spillFactor: 0.22,
+    beamHalfAngleDeg: 18,
+    shape: 'fresnel',
+    description: 'Stepped cinema glass lens with tight shadow edge definition (Hurrell / Karsh / Lindbergh). Sculptural, theatrical beam.',
+  },
+  'magnum-reflector': {
+    id: 'magnum-reflector',
+    name: 'Magnum Hard Parabolic Reflector',
+    shortName: 'Magnum Refl.',
+    diameterM: 0.22,
+    lightLossEv: -0.4,
+    spillFactor: 0.30,
+    beamHalfAngleDeg: 24,
+    shape: 'magnum',
+    description: 'Deep high-efficiency metal bell reflector focusing ~+0.4 EV punch with hard graphic shadow edges on white or dark backdrops.',
   },
 };
 

@@ -47,15 +47,34 @@ export function createOverlays(): OverlaysHandle {
     roughness: 0.6,
     metalness: 0.05,
     side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.88,
   });
   const reflMesh = new THREE.Mesh(reflGeom, reflMat);
-  const reflRim = new THREE.LineSegments(
-    new THREE.EdgesGeometry(reflGeom),
-    new THREE.LineBasicMaterial({ color: 0x6e6e73 }),
-  );
+  const reflRimGeom = new THREE.EdgesGeometry(reflGeom);
+  const reflRimMat = new THREE.LineBasicMaterial({ color: 0x6e6e73 });
+  const reflRim = new THREE.LineSegments(reflRimGeom, reflRimMat);
   reflMesh.add(reflRim);
   reflMesh.visible = false;
   group.add(reflMesh);
+
+  // Grounded studio V-flat flag for black-negative fill
+  const vFlatGeom = new THREE.BoxGeometry(0.82, 1.65, 0.032);
+  const vFlatMat = new THREE.MeshStandardMaterial({
+    color: 0x1e2026,
+    roughness: 0.92,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+  });
+  const vFlatMesh = new THREE.Mesh(vFlatGeom, vFlatMat);
+  const vFlatRimGeom = new THREE.EdgesGeometry(vFlatGeom);
+  const vFlatRimMat = new THREE.LineBasicMaterial({ color: 0x5e626c });
+  const vFlatRim = new THREE.LineSegments(vFlatRimGeom, vFlatRimMat);
+  vFlatMesh.add(vFlatRim);
+  vFlatMesh.visible = false;
+  group.add(vFlatMesh);
 
   // Bounce / aim ray lines (up to 2 strobes)
   const makeRayPair = () => {
@@ -90,29 +109,37 @@ export function createOverlays(): OverlaysHandle {
       new THREE.Vector3(evalRes.headPos.x, evalRes.headPos.y - 0.03, evalRes.headPos.z),
     );
 
-    // Reflector board
+    // Reflector board / Grounded V-flat flag
     if (sceneCfg.reflector.enabled) {
       const keyAz = evalRes.primaryKey ? evalRes.primaryKey.effectiveAzimuthDeg : evalRes.window?.azimuthDeg ?? 0;
       const rp = getReflectorPosition(sceneCfg.reflector, evalRes.headPos, keyAz);
-      reflMesh.visible = true;
-      reflMesh.position.set(rp.x, rp.y, rp.z);
-      reflMesh.scale.set(sceneCfg.reflector.diameterM, sceneCfg.reflector.diameterM, 1);
-      reflMesh.lookAt(evalRes.headPos.x, evalRes.headPos.y, evalRes.headPos.z);
-      const col =
-        sceneCfg.reflector.type === 'black-negative'
-          ? 0x101012
-          : sceneCfg.reflector.type === 'gold'
+      if (sceneCfg.reflector.type === 'black-negative') {
+        reflMesh.visible = false;
+        vFlatMesh.visible = true;
+        const panelH = Math.max(1.2, evalRes.headPos.y + 0.55);
+        vFlatMesh.scale.set(1, panelH / 1.65, 1);
+        vFlatMesh.position.set(rp.x, panelH / 2, rp.z);
+        vFlatMesh.lookAt(evalRes.headPos.x, panelH / 2, evalRes.headPos.z);
+      } else {
+        vFlatMesh.visible = false;
+        reflMesh.visible = true;
+        reflMesh.position.set(rp.x, rp.y, rp.z);
+        reflMesh.scale.set(sceneCfg.reflector.diameterM, sceneCfg.reflector.diameterM, 1);
+        reflMesh.lookAt(evalRes.headPos.x, evalRes.headPos.y, evalRes.headPos.z);
+        const col =
+          sceneCfg.reflector.type === 'gold'
             ? 0xe8b95c
             : sceneCfg.reflector.type === 'silver'
               ? 0xd6d9df
               : 0xf0f0f2;
-      reflMat.color.setHex(col);
-      reflMat.roughness =
-        sceneCfg.reflector.type === 'silver' ? 0.2 : sceneCfg.reflector.type === 'black-negative' ? 0.96 : 0.7;
-      reflMat.metalness =
-        sceneCfg.reflector.type === 'silver' ? 0.75 : sceneCfg.reflector.type === 'gold' ? 0.45 : 0.0;
+        reflMat.color.setHex(col);
+        reflMat.roughness = sceneCfg.reflector.type === 'silver' ? 0.2 : 0.7;
+        reflMat.metalness =
+          sceneCfg.reflector.type === 'silver' ? 0.75 : sceneCfg.reflector.type === 'gold' ? 0.45 : 0.0;
+      }
     } else {
       reflMesh.visible = false;
+      vFlatMesh.visible = false;
     }
 
     // Ray paths
@@ -157,8 +184,12 @@ export function createOverlays(): OverlaysHandle {
     cameraProp.dispose();
     reflGeom.dispose();
     reflMat.dispose();
-    reflRim.geometry.dispose();
-    (reflRim.material as THREE.Material).dispose();
+    reflRimGeom.dispose();
+    reflRimMat.dispose();
+    vFlatGeom.dispose();
+    vFlatMat.dispose();
+    vFlatRimGeom.dispose();
+    vFlatRimMat.dispose();
     rays.forEach((p) => {
       p.line1.geometry.dispose();
       p.line2.geometry.dispose();

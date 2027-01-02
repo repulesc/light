@@ -1,8 +1,8 @@
 import { Bookmark, Check, Plus, X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
-import { getSetupText } from '../data/localize';
+import { getSetupText, getSubjectText } from '../data/localize';
+import { MASTER_STUDIES } from '../data/setupVariants';
 import { SUBJECT_TRAIT_GUIDES } from '../data/subjects';
-import { getSubjectText } from '../data/localize';
 import type { LightingSetup } from '../types/lighting';
 import type { SceneEvaluation } from '../types/physics';
 import { GlossaryText } from './GlossaryText';
@@ -191,6 +191,51 @@ export function SetupDetailSheet({
               </button>
             </div>
           </section>
+
+          {/* Documented Master Reference (if applicable) */}
+          {MASTER_STUDIES[setup.id] ? (() => {
+            const master = MASTER_STUDIES[setup.id];
+            const mt = locale === 'hu' ? master.hu : master.en;
+            return (
+              <section className="px-4 py-5">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="font-mono-tech text-[11px] uppercase tracking-[0.08em] text-[#6E6E73]">
+                    {t.atlas.provenanceTitle}
+                  </span>
+                  <span className="font-mono-tech text-[11px] text-[#8E8E93]">
+                    {master.era}
+                  </span>
+                </div>
+                <div className="text-[15px] font-medium text-[#F5F5F7]">
+                  {master.creator} — <span className="font-normal text-[#D1D1D6]">{mt.work}</span>
+                </div>
+                <p className="mt-1 text-[12.5px] leading-snug text-[#8E8E93]">
+                  <span className="font-mono-tech uppercase tracking-[0.05em] text-[#6E6E73]">
+                    {t.atlas.provenanceSource}:{' '}
+                  </span>
+                  {mt.source}
+                </p>
+                <div className="mt-3.5 grid grid-cols-1 gap-3 border-t border-[#1C1C1E] pt-3 sm:grid-cols-2">
+                  <div>
+                    <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.06em] text-[#6E6E73]">
+                      {t.atlas.provenanceOriginalRig}
+                    </div>
+                    <p className="mt-0.5 text-[13px] leading-[1.45] text-[#E5E5EA]">
+                      {mt.originalRig}
+                    </p>
+                  </div>
+                  <div>
+                    <div className="font-mono-tech text-[10.5px] uppercase tracking-[0.06em] text-[#6E6E73]">
+                      {t.atlas.provenanceHomeAdapt}
+                    </div>
+                    <p className="mt-0.5 text-[13px] leading-[1.45] text-[#A1A1A6]">
+                      {mt.homeAdaptation}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            );
+          })() : null}
 
           {/* Layer 2: Datasheet Grid & Stand Note */}
           <section className="px-4 py-5">
